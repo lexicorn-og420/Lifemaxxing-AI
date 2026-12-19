@@ -1,9 +1,21 @@
 import { GoogleGenAI } from '@google/genai';
 
 export const GEMINI_MODEL_ID = 'gemini-4-hydrogen';
+export const GEMINI_HELIUM_MODEL_ID = 'gemini-helium';
+export const GEMINI_FLASH_LITE_MODEL_ID = 'gemini-3.5-flash-lite';
+export const GEMINI_NEON_MODEL_ID = 'gemini-4-neon';
+export const GEMINI_CARBON_MODEL_ID = 'gemini-4-carbon';
+export const DEEP_RESEARCH_AGENT_ID = 'deep-research-preview-04-2026';
 export const GEMINI_TRANSCRIBE_MODEL_ID = 'gemini-3.5-transcribe';
 export const GEMINI_EMBEDDING_MODEL_ID = 'gemini-embedding-2';
 export const EMBEDDING_DIM = 768;
+
+export type StandardChatModelId =
+  | 'gemini-4-carbon'
+  | 'gemini-4-neon'
+  | 'gemini-4-hydrogen'
+  | 'gemini-helium'
+  | 'gemini-3.5-flash-lite';
 
 let _cachedAi: GoogleGenAI | null = null;
 let _cachedAudioAi: GoogleGenAI | null = null;

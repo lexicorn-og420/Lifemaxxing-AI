@@ -178,7 +178,7 @@ ${rawExtractedText ? `\nSource text / transcript:\n${rawExtractedText.slice(0, 1
   const interaction = await withGeminiRetry(() =>
     ai.interactions.create({
       model: GEMINI_MODEL_ID,
-      input: inputParts as unknown as string,
+      input: inputParts as Parameters<typeof ai.interactions.create>[0]['input'],
       response_format: { type: 'text', mime_type: 'application/json' },
       store: false,
     })

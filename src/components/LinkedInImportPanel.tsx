@@ -23,6 +23,12 @@ import {
   Users,
 } from 'lucide-react';
 import { authFetch } from '../lib/firebase';
+import {
+  filterArchiveInBrowser,
+  formatArchiveBytes,
+  readApiJson,
+  type ArchiveFilterStats,
+} from '../lib/smartArchiveFilter';
 import { ReviewMode } from '../types/review';
 
 type LinkedInCat =
@@ -171,6 +177,8 @@ export const LinkedInImportPanel: React.FC<LinkedInImportPanelProps> = ({
   const [summary, setSummary] = useState<LinkedInSummaryPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<string | null>(null);
+  const [filterSummary, setFilterSummary] = useState<ArchiveFilterStats | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -204,20 +212,59 @@ export const LinkedInImportPanel: React.FC<LinkedInImportPanelProps> = ({
     const files = Array.from(fileList);
     if (files.length === 0) return;
     setUploading(true);
+    setUploadStage('Preparing files...');
+    setFilterSummary(null);
     setErrorMsg(null);
     setLastImportNote(null);
 
     try {
+      const preparedFiles: File[] = [];
+      let combinedOriginalBytes = 0;
+      let combinedFilteredBytes = 0;
+      let combinedKept = 0;
+      let combinedSkippedMedia = 0;
+      let combinedSkippedOther = 0;
+      let combinedScanned = 0;
+      let anyFiltered = false;
+
+      for (const f of files) {
+        const result = await filterArchiveInBrowser(f, 'linkedin', (msg) => setUploadStage(msg));
+        preparedFiles.push(result.file);
+        combinedOriginalBytes += result.stats.originalSizeBytes;
+        combinedFilteredBytes += result.stats.filteredSizeBytes;
+        combinedKept += result.stats.keptCount;
+        combinedSkippedMedia += result.stats.skippedMediaCount;
+        combinedSkippedOther += result.stats.skippedOtherCount;
+        combinedScanned += result.stats.totalEntriesScanned;
+        if (result.stats.wasFiltered) anyFiltered = true;
+      }
+
+      if (anyFiltered) {
+        setFilterSummary({
+          originalFileName: files.length === 1 ? files[0].name : `${files.length} archives`,
+          originalSizeBytes: combinedOriginalBytes,
+          filteredSizeBytes: combinedFilteredBytes,
+          totalEntriesScanned: combinedScanned,
+          keptCount: combinedKept,
+          skippedMediaCount: combinedSkippedMedia,
+          skippedOtherCount: combinedSkippedOther,
+          keptSamples: [],
+          wasFiltered: true,
+        });
+      }
+
+      setUploadStage(`Uploading ${formatArchiveBytes(combinedFilteredBytes)} of relevant data...`);
+
       const formData = new FormData();
       formData.append('mode', mode);
       formData.append('year', String(year));
-      files.forEach((f) => formData.append('files', f));
+      preparedFiles.forEach((f) => formData.append('files', f));
 
       const res = await authFetch('/api/linkedin/import', {
         method: 'POST',
         body: formData,
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         error?: string;
         outcomes?: {
           fileName: string;
@@ -227,7 +274,7 @@ export const LinkedInImportPanel: React.FC<LinkedInImportPanelProps> = ({
           errorMessage?: string;
         }[];
         summary?: LinkedInSummaryPayload;
-      };
+      }>(res, 'LinkedIn import failed.');
       if (!res.ok) throw new Error(json.error || 'LinkedIn import failed.');
 
       if (json.summary) setSummary(json.summary);
@@ -238,14 +285,18 @@ export const LinkedInImportPanel: React.FC<LinkedInImportPanelProps> = ({
       if (failed.length > 0) {
         setErrorMsg(failed.map((f) => `${f.fileName}: ${f.errorMessage || 'failed'}`).join(' · '));
       }
+      const filterNote = anyFiltered
+        ? ` (filtered ${formatArchiveBytes(combinedOriginalBytes)} → ${formatArchiveBytes(combinedFilteredBytes)}, skipped ${combinedSkippedMedia.toLocaleString()} media files)`
+        : '';
       setLastImportNote(
-        `Processed ${outcomes.length} file(s): ${extracted} new record(s) imported${dups ? `, ${dups} duplicate(s) skipped` : ''}.`
+        `Processed ${outcomes.length} file(s): ${extracted} new record(s) imported${dups ? `, ${dups} duplicate(s) skipped` : ''}${filterNote}.`
       );
       onDataChanged?.();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
       setUploading(false);
+      setUploadStage(null);
     }
   };
 
@@ -398,11 +449,20 @@ export const LinkedInImportPanel: React.FC<LinkedInImportPanelProps> = ({
           </div>
           <div className="text-left">
             <p className="text-[14px] font-semibold text-[#111113]">
-              {uploading ? 'Scanning archive & extracting LinkedIn records...' : 'Drop your LinkedIn export ZIP, CSV, JSON, HTML, or PDF here'}
+              {uploading
+                ? uploadStage || 'Scanning archive & extracting LinkedIn records...'
+                : 'Drop your LinkedIn export ZIP, CSV, JSON, HTML, or PDF here'}
             </p>
             <p className="text-[12px] text-[#57554E]">
-              Max 20 MB · Auto-detects profile, employment, education, posts, comments, reactions, connections &amp; milestones
+              Large ZIP exports are filtered locally in your browser (media skipped) · Auto-detects profile, employment, education, posts, comments, reactions, connections &amp; milestones
             </p>
+            {filterSummary && (
+              <p className="mt-1 text-[11px] font-medium text-[#365314]">
+                Local filter: {formatArchiveBytes(filterSummary.originalSizeBytes)} →{' '}
+                {formatArchiveBytes(filterSummary.filteredSizeBytes)} ({filterSummary.keptCount} data files kept,{' '}
+                {filterSummary.skippedMediaCount.toLocaleString()} media files skipped)
+              </p>
+            )}
           </div>
         </div>
       </div>

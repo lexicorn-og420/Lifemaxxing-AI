@@ -20,6 +20,12 @@ import {
   Users,
 } from 'lucide-react';
 import { authFetch } from '../lib/firebase';
+import {
+  filterArchiveInBrowser,
+  formatArchiveBytes,
+  readApiJson,
+  type ArchiveFilterStats,
+} from '../lib/smartArchiveFilter';
 import { LinkedInImportPanel } from './LinkedInImportPanel';
 
 export type SocialExportPlatform =
@@ -179,6 +185,8 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
   const [loadingOverview, setLoadingOverview] = useState(true);
   const [loadingPlatform, setLoadingPlatform] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<string | null>(null);
+  const [filterSummary, setFilterSummary] = useState<ArchiveFilterStats | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -198,7 +206,10 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
     setLoadingOverview(true);
     try {
       const res = await authFetch('/api/social-imports/overview');
-      const data = (await res.json()) as SocialHubOverview & { error?: string };
+      const data = await readApiJson<SocialHubOverview & { error?: string }>(
+        res,
+        'Could not load social import status.'
+      );
       if (!res.ok) throw new Error(data.error || 'Could not load social import status.');
       setOverview(data);
     } catch (err) {
@@ -215,7 +226,10 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
     setSummary(null);
     try {
       const res = await authFetch(`/api/social-imports/${platform}/summary`);
-      const data = (await res.json()) as PlatformSummaryPayload & { error?: string };
+      const data = await readApiJson<PlatformSummaryPayload & { error?: string }>(
+        res,
+        `Could not load ${platform} summary.`
+      );
       if (!res.ok) throw new Error(data.error || `Could not load ${platform} summary.`);
       setSummary(data);
     } catch (err) {
@@ -236,6 +250,7 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
     setConfirmClear(false);
     setStatusNote(null);
     setErrorMsg(null);
+    setFilterSummary(null);
     if (selectedPlatform !== 'linkedin') {
       loadPlatformSummary(selectedPlatform);
     }
@@ -247,19 +262,66 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
     if (files.length === 0) return;
 
     setUploading(true);
+    setUploadStage('Preparing files...');
+    setFilterSummary(null);
     setErrorMsg(null);
     setStatusNote(null);
     try {
+      const preparedFiles: File[] = [];
+      let combinedOriginalBytes = 0;
+      let combinedFilteredBytes = 0;
+      let combinedKept = 0;
+      let combinedSkippedMedia = 0;
+      let combinedSkippedOther = 0;
+      let combinedScanned = 0;
+      let anyFiltered = false;
+      const samples: string[] = [];
+
+      for (const f of files) {
+        const result = await filterArchiveInBrowser(f, selectedPlatform, (msg) => {
+          setUploadStage(msg);
+        });
+        preparedFiles.push(result.file);
+        combinedOriginalBytes += result.stats.originalSizeBytes;
+        combinedFilteredBytes += result.stats.filteredSizeBytes;
+        combinedKept += result.stats.keptCount;
+        combinedSkippedMedia += result.stats.skippedMediaCount;
+        combinedSkippedOther += result.stats.skippedOtherCount;
+        combinedScanned += result.stats.totalEntriesScanned;
+        if (result.stats.wasFiltered) anyFiltered = true;
+        for (const s of result.stats.keptSamples) {
+          if (samples.length < 6 && !samples.includes(s)) samples.push(s);
+        }
+      }
+
+      if (anyFiltered) {
+        setFilterSummary({
+          originalFileName: files.length === 1 ? files[0].name : `${files.length} archives`,
+          originalSizeBytes: combinedOriginalBytes,
+          filteredSizeBytes: combinedFilteredBytes,
+          totalEntriesScanned: combinedScanned,
+          keptCount: combinedKept,
+          skippedMediaCount: combinedSkippedMedia,
+          skippedOtherCount: combinedSkippedOther,
+          keptSamples: samples,
+          wasFiltered: true,
+        });
+      }
+
+      setUploadStage(
+        `Uploading ${formatArchiveBytes(combinedFilteredBytes)} of relevant data to server...`
+      );
+
       const formData = new FormData();
       formData.append('mode', 'individual');
       formData.append('year', String(year));
-      files.forEach((f) => formData.append('files', f));
+      preparedFiles.forEach((f) => formData.append('files', f));
 
       const res = await authFetch(`/api/social-imports/${selectedPlatform}/import`, {
         method: 'POST',
         body: formData,
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         error?: string;
         outcomes?: {
           fileName: string;
@@ -270,7 +332,7 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
         }[];
         summary?: PlatformSummaryPayload;
         overview?: SocialHubOverview;
-      };
+      }>(res, 'Import failed.');
       if (!res.ok) throw new Error(json.error || 'Import failed.');
       if (json.summary) setSummary(json.summary);
       if (json.overview) setOverview(json.overview);
@@ -281,8 +343,11 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
       const failed = outcomes.filter((o) => o.status === 'failed');
 
       if (extracted > 0 || dups > 0) {
+        const filterDetail = anyFiltered
+          ? ` (filtered ${formatArchiveBytes(combinedOriginalBytes)} → ${formatArchiveBytes(combinedFilteredBytes)}, skipped ${combinedSkippedMedia.toLocaleString()} media files)`
+          : '';
         setStatusNote(
-          `Processed ${outcomes.length} file(s): ${extracted} new record(s) imported, ${dups} duplicate(s) skipped.`
+          `Processed ${outcomes.length} file(s): ${extracted} new record(s) imported, ${dups} duplicate(s) skipped${filterDetail}.`
         );
       }
       if (failed.length > 0) {
@@ -293,6 +358,7 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
       setErrorMsg(err instanceof Error ? err.message : 'Unable to upload archive.');
     } finally {
       setUploading(false);
+      setUploadStage(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -306,7 +372,10 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
         method: 'POST',
         body: JSON.stringify({ year }),
       });
-      const json = (await res.json()) as { error?: string; analysis?: PlatformAnalysis };
+      const json = await readApiJson<{ error?: string; analysis?: PlatformAnalysis }>(
+        res,
+        'Analysis failed.'
+      );
       if (!res.ok) throw new Error(json.error || 'Analysis failed.');
       await loadPlatformSummary(selectedPlatform);
       await loadOverview();
@@ -622,12 +691,20 @@ export const SocialImportHistoryPanel: React.FC<SocialImportHistoryPanelProps> =
               <div>
                 <p className="text-[15px] font-bold text-[#111113]">
                   {uploading
-                    ? `Parsing ${activeMeta?.name} export securely...`
+                    ? uploadStage || `Parsing ${activeMeta?.name} export securely...`
                     : `Drop your ${activeMeta?.name} export archive here`}
                 </p>
                 <p className="text-[12px] text-[#57554E] mt-1">
-                  Supports {(activeMeta?.acceptedFormats || []).join(', ')} (up to 20 MB per file). ZIP archives are verified against path traversal &amp; zip bombs on the server.
+                  Supports {(activeMeta?.acceptedFormats || []).join(', ')} — including large 1 GB+ ZIP exports. Photos, videos &amp; binaries are stripped locally in your browser before upload so only relevant activity data is sent.
                 </p>
+                {filterSummary && (
+                  <p className="mt-2 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-[#C8F169] bg-[#ECFCCB] px-3 py-1.5 text-[11px] font-medium text-[#365314]">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    Local filter: {formatArchiveBytes(filterSummary.originalSizeBytes)} →{' '}
+                    {formatArchiveBytes(filterSummary.filteredSizeBytes)} ({filterSummary.keptCount} data file{filterSummary.keptCount === 1 ? '' : 's'} kept,{' '}
+                    {filterSummary.skippedMediaCount.toLocaleString()} media file{filterSummary.skippedMediaCount === 1 ? '' : 's'} skipped)
+                  </p>
+                )}
               </div>
               <button
                 type="button"

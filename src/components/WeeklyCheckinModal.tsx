@@ -55,6 +55,15 @@ export const WeeklyCheckinModal: React.FC<WeeklyCheckinModalProps> = ({
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -91,37 +100,50 @@ export const WeeklyCheckinModal: React.FC<WeeklyCheckinModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0A0A0A]/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="weekly-checkin-title"
+      className="fixed inset-0 z-50 bg-[#0A0A0A]/45 backdrop-blur-xs flex items-center justify-center p-4"
+    >
       <div className="w-full max-w-[560px] max-h-[90vh] overflow-y-auto bg-white border border-[#E6E8E0] rounded-3xl p-6 space-y-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#5C6056]">
-              <Flame className="w-3.5 h-3.5 text-[#7FB81F]" />
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#4E5248]">
+              <Flame className="w-3.5 h-3.5 text-[#4D7C0F]" aria-hidden="true" />
               Week {currentWeek} · {streakWeeks}w streak
             </div>
-            <h2 className="text-[22px] font-bold tracking-tight text-[#0A0A0A]">
+            <h2
+              id="weekly-checkin-title"
+              className="text-[22px] font-bold tracking-tight text-[#0A0A0A]"
+            >
               Weekly Check-in
             </h2>
-            <p className="text-[13px] text-[#5C6056]">
+            <p className="text-[13px] text-[#4E5248]">
               Two minutes to capture energy, wins, and blockers — embedded directly into your diary.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-full border border-[#E6E8E0] text-[#5C6056] hover:text-[#0A0A0A] cursor-pointer"
+            aria-label="Close weekly check-in"
+            className="p-2 rounded-full border border-[#E6E8E0] text-[#4E5248] hover:text-[#0A0A0A] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-[12.5px] font-semibold text-[#0A0A0A] flex justify-between">
+            <label
+              htmlFor="checkin-energy-range"
+              className="text-[12.5px] font-semibold text-[#0A0A0A] flex justify-between"
+            >
               <span>Energy &amp; focus this week</span>
               <span className="font-mono tabular-nums">{energyScore} / 5</span>
             </label>
             <input
+              id="checkin-energy-range"
               type="range"
               min={1}
               max={5}
@@ -132,8 +154,11 @@ export const WeeklyCheckinModal: React.FC<WeeklyCheckinModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#0A0A0A] mb-1">Key wins</label>
+            <label htmlFor="checkin-wins" className="block text-[12px] font-semibold text-[#0A0A0A] mb-1">
+              Key wins
+            </label>
             <textarea
+              id="checkin-wins"
               rows={2}
               value={winsNote}
               onChange={(e) => setWinsNote(e.target.value)}
@@ -143,10 +168,11 @@ export const WeeklyCheckinModal: React.FC<WeeklyCheckinModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#0A0A0A] mb-1">
+            <label htmlFor="checkin-blocker" className="block text-[12px] font-semibold text-[#0A0A0A] mb-1">
               Blocker or energy drain
             </label>
             <textarea
+              id="checkin-blocker"
               rows={2}
               value={blockerNote}
               onChange={(e) => setBlockerNote(e.target.value)}
@@ -156,10 +182,11 @@ export const WeeklyCheckinModal: React.FC<WeeklyCheckinModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#0A0A0A] mb-1">
+            <label htmlFor="checkin-focus" className="block text-[12px] font-semibold text-[#0A0A0A] mb-1">
               Next week&apos;s top focus
             </label>
             <input
+              id="checkin-focus"
               type="text"
               value={focusNote}
               onChange={(e) => setFocusNote(e.target.value)}

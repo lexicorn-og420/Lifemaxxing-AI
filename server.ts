@@ -103,7 +103,25 @@ import {
   createOAuthState,
   renderOAuthCallbackHtml,
 } from './src/services/oauthHelpers.ts';
-import { GEMINI_MODEL_ID, getAiClient, parseJsonOutput, withGeminiRetry } from './src/services/geminiClient.ts';
+import {
+  GEMINI_CARBON_MODEL_ID,
+  GEMINI_FLASH_LITE_MODEL_ID,
+  GEMINI_HELIUM_MODEL_ID,
+  GEMINI_MODEL_ID,
+  GEMINI_NEON_MODEL_ID,
+  getAiClient,
+  parseJsonOutput,
+  withGeminiRetry,
+} from './src/services/geminiClient.ts';
+import {
+  analyzeOfficeDocument,
+  isSupportedDocFile,
+} from './src/services/docAnalysisService.ts';
+import {
+  pollDeepResearch,
+  saveResearchToMemory,
+  startDeepResearch,
+} from './src/services/deepResearchService.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1638,11 +1656,38 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
   try {
     const user = await requireRegisteredDbUser(req, res);
     if (!user) return;
-    const { mode, question, timelineContext, history } = req.body ?? {};
+    const { mode, question, timelineContext, history, model, persona } = req.body ?? {};
     if (typeof question !== 'string' || !question.trim()) {
       return res.status(400).json({ error: 'Question cannot be empty.' });
     }
     const safeYear = Number(req.body?.year) || user.activeYear || 2026;
+    const allowedModels = new Set([
+      GEMINI_MODEL_ID,
+      GEMINI_HELIUM_MODEL_ID,
+      GEMINI_FLASH_LITE_MODEL_ID,
+      GEMINI_NEON_MODEL_ID,
+      GEMINI_CARBON_MODEL_ID,
+    ]);
+    const selectedModel = typeof model === 'string' && allowedModels.has(model) ? model : GEMINI_HELIUM_MODEL_ID;
+    const thinkingLevel =
+      selectedModel === GEMINI_FLASH_LITE_MODEL_ID
+        ? 'minimal'
+        : selectedModel === GEMINI_CARBON_MODEL_ID || selectedModel === GEMINI_NEON_MODEL_ID
+        ? 'medium'
+        : 'low';
+
+    const PERSONA_PROMPTS: Record<string, string> = {
+      life_analyst:
+        'You are Lifemaxxing AI, an honest, warm, evidence-first personal year-in-review analyst.',
+      financial_coach:
+        'You are a pragmatic personal finance analyst grounded strictly in the user’s uploaded statements, receipts, and diary context. Never recommend regulated investment products; focus on patterns, runway, and spending habits.',
+      career_strategist:
+        'You are a candid career and execution strategist evaluating deep work, commitments, turning points, and leverage using the user’s own records.',
+      honest_critic:
+        'You are a rigorous, respectful skeptic looking for blind spots, public-vs-private contradictions, and unverified assumptions in the user’s records.',
+    };
+    const safePersona = typeof persona === 'string' && persona in PERSONA_PROMPTS ? persona : 'life_analyst';
+
     let ragHits: Awaited<ReturnType<typeof searchMemoryChunks>> = [];
     try {
       ragHits = await searchMemoryChunks({
@@ -1682,20 +1727,18 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
 
     const interaction = await withGeminiRetry(() =>
       ai.interactions.create({
-        model: GEMINI_MODEL_ID,
-        system_instruction: `You are Lifemaxxing AI answering a question over the user's private ${mode || 'individual'} year review AND unified pgvector RAG memory (scribbles, notes, voice transcripts, call recordings, receipts, screenshots, Google Suite, social exports, check-ins). Cite real source names / dates / node IDs. Never invent facts. State gaps honestly.`,
-        input: `RAG Memory Matches (${ragHits.length}):\n${JSON.stringify(ragHits.map((h) => ({ id: `rag-${h.id}`, source: h.sourceLabel, type: h.sourceType, date: h.eventDate, lane: h.lane, similarity: h.similarity, excerpt: h.content.slice(0, 420) })))}\n\nTimeline Context:\n${JSON.stringify(timelineContext || {})}\n\nHistory:\n${JSON.stringify((history || []).slice(-6))}\n\nQuestion: ${question.trim()}`,
-        generation_config: { thinking_level: 'low' },
+        model: selectedModel,
+        system_instruction: `${PERSONA_PROMPTS[safePersona]} Answer over the user's private ${mode || 'individual'} year review AND unified pgvector RAG memory (scribbles, notes, voice transcripts, call recordings, receipts, documents, screenshots, Google Suite, social exports, check-ins). Cite real source names, dates, or node IDs. Never invent facts. State gaps honestly.`,
+        input: `RAG Memory Matches (${ragHits.length}):\n${JSON.stringify(ragHits.map((h) => ({ id: `rag-${h.id}`, source: h.sourceLabel, type: h.sourceType, date: h.eventDate, lane: h.lane, similarity: h.similarity, excerpt: h.content.slice(0, 420) })))}\n\nTimeline Context:\n${JSON.stringify(timelineContext || {})}\n\nHistory:\n${JSON.stringify((Array.isArray(history) ? history : []).slice(-8))}\n\nQuestion: ${question.trim()}`,
+        generation_config: { thinking_level: thinkingLevel },
         store: false,
         response_format: { type: 'text', mime_type: 'application/json', schema },
       })
     );
-
     const parsedAnswer = parseJsonOutput<Record<string, unknown>>(interaction.output_text);
-    // Persist user Q&A transcript scoped to authenticated user
+
+    // Persist user Q&A transcript scoped to authenticated registered user
     try {
-      const user = await resolveDbUser(req);
-      const year = Number(req.body?.year) || user.activeYear || 2026;
       const safeMode = mode === 'team' ? 'team' : 'individual';
       const [existing] = await db
         .select({ askHistoryJson: reviewAnalyses.askHistoryJson })
@@ -1704,7 +1747,7 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
           and(
             eq(reviewAnalyses.userId, user.id),
             eq(reviewAnalyses.mode, safeMode),
-            eq(reviewAnalyses.year, year)
+            eq(reviewAnalyses.year, safeYear)
           )
         );
       if (existing) {
@@ -1714,10 +1757,12 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
           { id: `u-${Date.now()}`, role: 'user', text: question.trim(), timestamp: new Date().toISOString() },
           {
             id: `a-${Date.now() + 1}`,
-            role: 'assistant',
+            role: 'analyst',
             text: String(parsedAnswer.answer || ''),
             confidence: parsedAnswer.confidence,
+            evidenceGapWarning: parsedAnswer.evidenceGapWarning,
             citations: parsedAnswer.citations,
+            followUpQuestions: parsedAnswer.followUpQuestions,
             timestamp: new Date().toISOString(),
           },
         ].slice(-40);
@@ -1728,7 +1773,7 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
             and(
               eq(reviewAnalyses.userId, user.id),
               eq(reviewAnalyses.mode, safeMode),
-              eq(reviewAnalyses.year, year)
+              eq(reviewAnalyses.year, safeYear)
             )
           );
       }
@@ -1736,7 +1781,147 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
       // non-fatal persistence fallback
     }
 
-    res.json(parsedAnswer);
+    res.json({ ...parsedAnswer, modelUsed: selectedModel, personaUsed: safePersona });
+  } catch (err) {
+    handleApiError(res, err);
+  }
+});
+
+app.delete('/api/ask/history', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const user = await requireRegisteredDbUser(req, res);
+    if (!user) return;
+    const safeYear = Number(req.query['year']) || user.activeYear || 2026;
+    const safeMode = req.query['mode'] === 'team' ? 'team' : 'individual';
+    await db
+      .update(reviewAnalyses)
+      .set({ askHistoryJson: [], updatedAt: new Date() })
+      .where(
+        and(
+          eq(reviewAnalyses.userId, user.id),
+          eq(reviewAnalyses.mode, safeMode),
+          eq(reviewAnalyses.year, safeYear)
+        )
+      );
+    res.json({ cleared: true });
+  } catch (err) {
+    handleApiError(res, err);
+  }
+});
+
+app.post(
+  '/api/docs/analyze',
+  requireAuth,
+  aiEndpointLimiter,
+  upload.single('file'),
+  async (req: AuthRequest, res) => {
+    try {
+      const user = await requireRegisteredDbUser(req, res);
+      if (!user) return;
+      const file = req.file;
+      if (!file) {
+        return res.status(400).json({ error: 'Please attach a PDF, DOCX, XLSX, PPTX, CSV, TXT, or MD file.' });
+      }
+      if (!isSupportedDocFile(file.originalname)) {
+        return res.status(400).json({
+          error: 'Unsupported file format. Upload a .pdf, .docx, .xlsx, .pptx, .csv, .txt, or .md file.',
+        });
+      }
+      const year = Number(req.body?.year) || user.activeYear || 2026;
+      const laneRaw = typeof req.body?.lane === 'string' ? req.body.lane : '';
+      const laneOverride = ['Money', 'Work', 'Public', 'Life', 'Self'].includes(laneRaw)
+        ? (laneRaw as 'Money' | 'Work' | 'Public' | 'Life' | 'Self')
+        : undefined;
+      const privacy = req.body?.privacy === 'public' ? 'public' : 'private';
+      const indexToMemory = req.body?.indexToMemory !== 'false';
+      const question = typeof req.body?.question === 'string' ? req.body.question.trim() : undefined;
+
+      const result = await analyzeOfficeDocument({
+        userId: user.id,
+        year,
+        fileName: file.originalname,
+        mimeType: file.mimetype,
+        buffer: file.buffer,
+        question,
+        laneOverride,
+        privacyClassification: privacy,
+        indexToMemory,
+      });
+
+      await writeAuditLog({
+        userId: user.id,
+        action: 'document_analyzed_helium',
+        resourceType: 'imported_files',
+        resourceId: result.fileName,
+        details: { documentType: result.documentType, chunksIndexed: result.chunksIndexed, modelUsed: result.modelUsed },
+      });
+
+      res.json(result);
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  }
+);
+
+// ---------- Deep Research Agent (deep-research-preview-04-2026) ----------
+app.post('/api/research/start', requireAuth, aiEndpointLimiter, async (req: AuthRequest, res) => {
+  try {
+    const user = await requireRegisteredDbUser(req, res);
+    if (!user) return;
+    const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+    if (!topic || topic.length < 6) {
+      return res.status(400).json({ error: 'Please enter a specific research topic (at least 6 characters).' });
+    }
+    const year = Number(req.body?.year) || user.activeYear || 2026;
+    const focusContext = typeof req.body?.focusContext === 'string' ? req.body.focusContext : undefined;
+    const started = await startDeepResearch({ userId: user.id, topic, year, focusContext });
+    await writeAuditLog({
+      userId: user.id,
+      action: 'deep_research_started',
+      resourceType: 'research',
+      resourceId: started.interactionId,
+      details: { topic: topic.slice(0, 120) },
+    });
+    res.status(202).json(started);
+  } catch (err) {
+    handleApiError(res, err);
+  }
+});
+
+app.get('/api/research/:id', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const user = await requireRegisteredDbUser(req, res);
+    if (!user) return;
+    const interactionId = String(req.params['id'] || '').trim();
+    if (!interactionId) {
+      return res.status(400).json({ error: 'Research interaction ID is required.' });
+    }
+    const status = await pollDeepResearch({ userId: user.id, interactionId });
+    if (!status) {
+      return res.status(404).json({ error: 'Research job not found for your account.' });
+    }
+    res.json(status);
+  } catch (err) {
+    handleApiError(res, err);
+  }
+});
+
+app.post('/api/research/save', requireAuth, aiEndpointLimiter, async (req: AuthRequest, res) => {
+  try {
+    const user = await requireRegisteredDbUser(req, res);
+    if (!user) return;
+    const topic = typeof req.body?.topic === 'string' ? req.body.topic.trim() : '';
+    const reportMarkdown = typeof req.body?.reportMarkdown === 'string' ? req.body.reportMarkdown.trim() : '';
+    if (!topic || !reportMarkdown) {
+      return res.status(400).json({ error: 'Topic and research report content are required.' });
+    }
+    const year = Number(req.body?.year) || user.activeYear || 2026;
+    const laneRaw = typeof req.body?.lane === 'string' ? req.body.lane : 'Work';
+    const lane = ['Money', 'Work', 'Public', 'Life', 'Self'].includes(laneRaw)
+      ? (laneRaw as 'Money' | 'Work' | 'Public' | 'Life' | 'Self')
+      : 'Work';
+    const saved = await saveResearchToMemory({ userId: user.id, year, topic, reportMarkdown, lane });
+    res.json(saved);
   } catch (err) {
     handleApiError(res, err);
   }
@@ -1744,10 +1929,14 @@ app.post('/api/ask', requireAuth, aiEndpointLimiter, async (req: AuthRequest, re
 
 app.post('/api/challenge', requireAuth, aiEndpointLimiter, async (req: AuthRequest, res) => {
   try {
-    const { mode, insight, challengeText, allNodes, patternBands } = req.body ?? {};
+    const user = await requireRegisteredDbUser(req, res);
+    if (!user) return;
+    const { mode, year, insight, challengeText, allNodes, patternBands } = req.body ?? {};
     if (!insight || typeof challengeText !== 'string' || !challengeText.trim()) {
       return res.status(400).json({ error: 'Insight and challenge text are required.' });
     }
+    const safeYear = Number(year) || user.activeYear || 2026;
+    const safeMode = mode === 'team' ? 'team' : 'individual';
     const ai = getAiClient();
     const schema = {
       type: 'object',
@@ -1786,15 +1975,98 @@ app.post('/api/challenge', requireAuth, aiEndpointLimiter, async (req: AuthReque
     const interaction = await withGeminiRetry(() =>
       ai.interactions.create({
         model: GEMINI_MODEL_ID,
-        system_instruction: `You are Lifemaxxing AI in Challenge Mode (${mode || 'individual'}). Re-examine cited evidence honestly. Concede if wrong, defend with citations if right. Never flatter.`,
+        system_instruction: `You are Lifemaxxing AI in Challenge Mode (${safeMode}). Re-examine cited evidence honestly. Concede if wrong, defend with citations if right. Never flatter.`,
         input: `Insight: ${JSON.stringify(insight)}\nChallenge: "${challengeText.trim()}"\nBands: ${JSON.stringify(patternBands || [])}\nNodes: ${JSON.stringify(allNodes || [])}`,
         generation_config: { thinking_level: 'medium' },
         store: false,
         response_format: { type: 'text', mime_type: 'application/json', schema },
       })
     );
+    const parsed = parseJsonOutput<Record<string, unknown>>(interaction.output_text);
 
-    res.json(parseJsonOutput<Record<string, unknown>>(interaction.output_text));
+    // Persist challenged insight & incremented revisionCount in PostgreSQL so edits survive reload
+    try {
+      const [existing] = await db
+        .select()
+        .from(reviewAnalyses)
+        .where(
+          and(
+            eq(reviewAnalyses.userId, user.id),
+            eq(reviewAnalyses.mode, safeMode),
+            eq(reviewAnalyses.year, safeYear)
+          )
+        )
+        .limit(1);
+
+      if (existing && existing.analysisJson && typeof existing.analysisJson === 'object') {
+        const analysis = existing.analysisJson as Record<string, unknown>;
+        const targetId = String((insight as { id?: string }).id || '');
+        const existingInsights = Array.isArray(analysis.insights)
+          ? (analysis.insights as Array<Record<string, unknown>>)
+          : [];
+        const exchange = {
+          id: `ch-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          userChallenge: challengeText.trim(),
+          stance: parsed.stance,
+          analystResponse: parsed.responseExplanation,
+          revisionNote: parsed.revisionNote,
+        };
+        const updatedInsights = existingInsights.map((item) =>
+          String(item.id || '') === targetId
+            ? {
+                ...item,
+                ...(parsed.updatedInsight as Record<string, unknown>),
+                revisionNote: parsed.revisionNote,
+                challengeHistory: [
+                  ...(Array.isArray(item.challengeHistory) ? item.challengeHistory : []),
+                  exchange,
+                ],
+              }
+            : item
+        );
+
+        let updatedBands = Array.isArray(analysis.patternBands)
+          ? (analysis.patternBands as Array<Record<string, unknown>>)
+          : [];
+        const adj = parsed.bandAdjustment as Record<string, string> | undefined;
+        if (adj && adj.action !== 'none' && adj.bandId) {
+          if (adj.action === 'remove') {
+            updatedBands = updatedBands.filter((b) => String(b.id) !== adj.bandId);
+          } else if (adj.action === 'rename' && adj.newLabel) {
+            updatedBands = updatedBands.map((b) =>
+              String(b.id) === adj.bandId
+                ? { ...b, label: adj.newLabel, description: adj.newDescription || b.description }
+                : b
+            );
+          } else if (adj.action === 'adjust_dates') {
+            updatedBands = updatedBands.map((b) =>
+              String(b.id) === adj.bandId
+                ? {
+                    ...b,
+                    startDate: adj.newStartDate || b.startDate,
+                    endDate: adj.newEndDate || b.endDate,
+                    description: adj.newDescription || b.description,
+                  }
+                : b
+            );
+          }
+        }
+
+        await db
+          .update(reviewAnalyses)
+          .set({
+            analysisJson: { ...analysis, insights: updatedInsights, patternBands: updatedBands },
+            revisionCount: (existing.revisionCount || 0) + 1,
+            updatedAt: new Date(),
+          })
+          .where(eq(reviewAnalyses.id, existing.id));
+      }
+    } catch {
+      // non-fatal persistence fallback
+    }
+
+    res.json(parsed);
   } catch (err) {
     handleApiError(res, err);
   }
@@ -2580,6 +2852,22 @@ app.get('/robots.txt', (req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.send(buildRobotsTxt(baseUrl));
+});
+
+// Guarantee /api/* errors (including Multer size limits) always return JSON, never HTML pages
+app.use('/api', (err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        error:
+          'File exceeds the 20 MB upload limit. For large ZIP exports (1 GB+), upload the .zip directly so media files are stripped locally in your browser first.',
+      });
+    }
+    return res.status(400).json({ error: `Upload error: ${err.message}` });
+  }
+  const message = err instanceof Error ? err.message : 'Unexpected API error.';
+  return res.status(500).json({ error: message });
 });
 
 // Mount Vite middleware in dev or static dist in production

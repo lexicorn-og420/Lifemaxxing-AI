@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   CalendarRange,
@@ -38,37 +38,77 @@ import LandingPage from './components/LandingPage';
 import { GoogleRegistrationGate } from './components/GoogleRegistrationGate';
 import { WhiteDiaryShell, type AppNavTab } from './components/WhiteDiaryShell';
 import { WhiteDiaryHome, type DashboardSummary } from './components/WhiteDiaryHome';
-import TimelineRail from './components/TimelineRail';
-import EvidenceDrawer from './components/EvidenceDrawer';
-import InsightsPanel from './components/InsightsPanel';
-import { AskAnythingView } from './components/AskAnythingView';
-import NextYearPlanView from './components/NextYearPlanView';
-import { GoalsProfileView } from './components/GoalsProfileView';
-import { ConnectionCentre } from './components/ConnectionCentre';
-import {
-  SocialImportHistoryPanel,
-  type SocialExportPlatform,
-} from './components/SocialImportHistoryPanel';
-import { TransactionReviewPanel } from './components/TransactionReviewPanel';
-import { CoverageDashboard } from './components/CoverageDashboard';
-import { UniversalUploadModal, type UploadCategory } from './components/UniversalUploadModal';
-import {
-  MultimodalUploadStudio,
-  type MultimodalType,
-} from './components/MultimodalUploadStudio';
-import { WeeklyCheckinModal } from './components/WeeklyCheckinModal';
-import { MemorySearchPalette } from './components/MemorySearchPalette';
-import { BuildingYearOverlay } from './components/BuildingYearOverlay';
-import { SettingsView } from './components/SettingsView';
-import StoryPreviewPage from './components/StoryPreviewPage';
-import { PublicPages } from './components/PublicPages';
 import { ConsentNoticeBanner } from './components/ConsentNoticeBanner';
+import type { SocialExportPlatform } from './components/SocialImportHistoryPanel';
+import type { UploadCategory } from './components/UniversalUploadModal';
+import type { MultimodalType } from './components/MultimodalUploadStudio';
 import {
   applyRouteSeo,
   isPublicRoutePath,
   normalizePathname,
   type PublicRoutePath,
 } from './lib/seo';
+
+const TimelineRail = lazy(() => import('./components/TimelineRail'));
+const EvidenceDrawer = lazy(() => import('./components/EvidenceDrawer'));
+const InsightsPanel = lazy(() => import('./components/InsightsPanel'));
+const NextYearPlanView = lazy(() => import('./components/NextYearPlanView'));
+const StoryPreviewPage = lazy(() => import('./components/StoryPreviewPage'));
+const AskAnythingView = lazy(() =>
+  import('./components/AskAnythingView').then((m) => ({ default: m.AskAnythingView }))
+);
+const DeepResearchView = lazy(() =>
+  import('./components/DeepResearchView').then((m) => ({ default: m.DeepResearchView }))
+);
+const GoalsProfileView = lazy(() =>
+  import('./components/GoalsProfileView').then((m) => ({ default: m.GoalsProfileView }))
+);
+const ConnectionCentre = lazy(() =>
+  import('./components/ConnectionCentre').then((m) => ({ default: m.ConnectionCentre }))
+);
+const SocialImportHistoryPanel = lazy(() =>
+  import('./components/SocialImportHistoryPanel').then((m) => ({ default: m.SocialImportHistoryPanel }))
+);
+const TransactionReviewPanel = lazy(() =>
+  import('./components/TransactionReviewPanel').then((m) => ({ default: m.TransactionReviewPanel }))
+);
+const CoverageDashboard = lazy(() =>
+  import('./components/CoverageDashboard').then((m) => ({ default: m.CoverageDashboard }))
+);
+const UniversalUploadModal = lazy(() =>
+  import('./components/UniversalUploadModal').then((m) => ({ default: m.UniversalUploadModal }))
+);
+const MultimodalUploadStudio = lazy(() =>
+  import('./components/MultimodalUploadStudio').then((m) => ({ default: m.MultimodalUploadStudio }))
+);
+const WeeklyCheckinModal = lazy(() =>
+  import('./components/WeeklyCheckinModal').then((m) => ({ default: m.WeeklyCheckinModal }))
+);
+const MemorySearchPalette = lazy(() =>
+  import('./components/MemorySearchPalette').then((m) => ({ default: m.MemorySearchPalette }))
+);
+const BuildingYearOverlay = lazy(() =>
+  import('./components/BuildingYearOverlay').then((m) => ({ default: m.BuildingYearOverlay }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const PublicPages = lazy(() =>
+  import('./components/PublicPages').then((m) => ({ default: m.PublicPages }))
+);
+
+function ViewFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[240px] items-center justify-center rounded-[24px] border border-[#E6E8E0] bg-white p-8 text-sm text-[#4E5248]"
+    >
+      <Loader2 className="mr-2.5 h-5 w-5 animate-spin text-[#4D7C0F]" aria-hidden="true" />
+      Loading view...
+    </div>
+  );
+}
 
 type HubSection = 'connections' | 'social' | 'transactions' | 'coverage';
 
@@ -441,6 +481,7 @@ export default function App() {
       method: 'POST',
       body: JSON.stringify({
         mode: analysis.mode,
+        year,
         insight: targetInsight,
         challengeText,
         allNodes: analysis.nodes,
@@ -569,26 +610,30 @@ export default function App() {
   // 1) Standalone read-only shared story hash link (public)
   if (standaloneSnapshot) {
     return (
-      <StoryPreviewPage
-        snapshot={standaloneSnapshot}
-        isStandaloneLink
-        onExitPreview={() => {
-          window.location.hash = '';
-          setStandaloneSnapshot(null);
-          setInApp(false);
-        }}
-      />
+      <Suspense fallback={<ViewFallback />}>
+        <StoryPreviewPage
+          snapshot={standaloneSnapshot}
+          isStandaloneLink
+          onExitPreview={() => {
+            window.location.hash = '';
+            setStandaloneSnapshot(null);
+            setInApp(false);
+          }}
+        />
+      </Suspense>
     );
   }
 
   // 2) Authenticated Wrapped Story Preview
   if (storyPreviewOpen && previewSnapshot) {
     return (
-      <StoryPreviewPage
-        snapshot={previewSnapshot}
-        isStandaloneLink={false}
-        onExitPreview={() => setStoryPreviewOpen(false)}
-      />
+      <Suspense fallback={<ViewFallback />}>
+        <StoryPreviewPage
+          snapshot={previewSnapshot}
+          isStandaloneLink={false}
+          onExitPreview={() => setStoryPreviewOpen(false)}
+        />
+      </Suspense>
     );
   }
 
@@ -596,20 +641,22 @@ export default function App() {
   if (isPublicRoutePath(pathname) && pathname !== '/') {
     return (
       <>
-        <PublicPages
-          path={pathname}
-          onNavigate={navigatePublic}
-          onStartReview={() => {
-            navigatePublic('/');
-            setInApp(true);
-          }}
-          isAuthenticated={Boolean(user)}
-          userEmail={user?.email}
-          onAccountDeleted={async () => {
-            await handleSignOut();
-            navigatePublic('/');
-          }}
-        />
+        <Suspense fallback={<ViewFallback />}>
+          <PublicPages
+            path={pathname}
+            onNavigate={navigatePublic}
+            onStartReview={() => {
+              navigatePublic('/');
+              setInApp(true);
+            }}
+            isAuthenticated={Boolean(user)}
+            userEmail={user?.email}
+            onAccountDeleted={async () => {
+              await handleSignOut();
+              navigatePublic('/');
+            }}
+          />
+        </Suspense>
         <ConsentNoticeBanner onNavigate={navigatePublic} />
       </>
     );
@@ -697,7 +744,11 @@ export default function App() {
     >
       <div className="space-y-5">
         {noticeMessage && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#C8F169] bg-[#ECFCCB] px-4 py-3 text-xs font-semibold text-[#1F2912]">
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-[#C8F169] bg-[#ECFCCB] px-4 py-3 text-xs font-semibold text-[#1F2912]"
+          >
             <span>{noticeMessage}</span>
             <button
               type="button"
@@ -710,10 +761,15 @@ export default function App() {
         )}
 
         {analysisError && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+          <div
+            role="alert"
+            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+          >
             {analysisError}
           </div>
         )}
+
+        <Suspense fallback={<ViewFallback />}>
 
         {activeTab === 'home' && (
           <WhiteDiaryHome
@@ -835,6 +891,16 @@ export default function App() {
             onConsumePendingQuestion={() => setPendingAskQuestion(null)}
             onAddMessages={(msgs) => setAskMessages((prev) => [...prev, ...msgs])}
             onClearMessages={() => setAskMessages([])}
+          />
+        )}
+
+        {activeTab === 'research' && (
+          <DeepResearchView
+            year={year}
+            onSavedToMemory={() => {
+              setRefreshSignal((s) => s + 1);
+              flashNotice('Deep research report indexed into your RAG memory.');
+            }}
           />
         )}
 
@@ -994,63 +1060,76 @@ export default function App() {
             onRagChanged={() => setRefreshSignal((s) => s + 1)}
           />
         )}
+        </Suspense>
       </div>
 
       {/* Drawers, Modals, Palettes & Overlays */}
-      <EvidenceDrawer
-        node={selectedNode}
-        allNodes={analysis?.nodes ?? []}
-        onClose={() => setSelectedNodeId(null)}
-        onSelectNode={(id) => setSelectedNodeId(id)}
-        onTogglePrivate={handleToggleNodePrivacy}
-      />
+      <Suspense fallback={null}>
+        {selectedNode && (
+          <EvidenceDrawer
+            node={selectedNode}
+            allNodes={analysis?.nodes ?? []}
+            onClose={() => setSelectedNodeId(null)}
+            onSelectNode={(id) => setSelectedNodeId(id)}
+            onTogglePrivate={handleToggleNodePrivacy}
+          />
+        )}
 
-      <MultimodalUploadStudio
-        isOpen={multimodalOpen}
-        onClose={() => setMultimodalOpen(false)}
-        year={year}
-        initialType={multimodalType}
-        onOpenStructuredUpload={() => {
-          setMultimodalOpen(false);
-          openUploadModal('financial');
-        }}
-        onIngested={() => {
-          setRefreshSignal((s) => s + 1);
-          flashNotice('Extracted, indexed into memory, and raw media discarded.');
-        }}
-      />
+        {multimodalOpen && (
+          <MultimodalUploadStudio
+            isOpen={multimodalOpen}
+            onClose={() => setMultimodalOpen(false)}
+            year={year}
+            initialType={multimodalType}
+            onOpenStructuredUpload={() => {
+              setMultimodalOpen(false);
+              openUploadModal('financial');
+            }}
+            onIngested={() => {
+              setRefreshSignal((s) => s + 1);
+              flashNotice('Extracted, indexed into memory, and raw media discarded.');
+            }}
+          />
+        )}
 
-      <UniversalUploadModal
-        isOpen={uploadOpen}
-        onClose={() => setUploadOpen(false)}
-        mode={mode}
-        year={year}
-        initialCategory={uploadCategory}
-        initialPlatform={uploadPlatform}
-        onUploaded={() => setRefreshSignal((s) => s + 1)}
-      />
+        {uploadOpen && (
+          <UniversalUploadModal
+            isOpen={uploadOpen}
+            onClose={() => setUploadOpen(false)}
+            mode={mode}
+            year={year}
+            initialCategory={uploadCategory}
+            initialPlatform={uploadPlatform}
+            onUploaded={() => setRefreshSignal((s) => s + 1)}
+          />
+        )}
 
-      <WeeklyCheckinModal
-        isOpen={checkinOpen}
-        onClose={() => setCheckinOpen(false)}
-        year={year}
-        onSaved={(streakWeeks) => {
-          setRefreshSignal((s) => s + 1);
-          flashNotice(`Weekly check-in saved (${streakWeeks} week streak).`);
-        }}
-      />
+        {checkinOpen && (
+          <WeeklyCheckinModal
+            isOpen={checkinOpen}
+            onClose={() => setCheckinOpen(false)}
+            year={year}
+            onSaved={(streakWeeks) => {
+              setRefreshSignal((s) => s + 1);
+              flashNotice(`Weekly check-in saved (${streakWeeks} week streak).`);
+            }}
+          />
+        )}
 
-      <MemorySearchPalette
-        isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        year={year}
-        onAskQuestion={(query) => {
-          setSearchOpen(false);
-          handleQuickAsk(query);
-        }}
-      />
+        {searchOpen && (
+          <MemorySearchPalette
+            isOpen={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            year={year}
+            onAskQuestion={(query) => {
+              setSearchOpen(false);
+              handleQuickAsk(query);
+            }}
+          />
+        )}
 
-      <BuildingYearOverlay active={analyzingYear} year={year} />
+        {analyzingYear && <BuildingYearOverlay active={analyzingYear} year={year} />}
+      </Suspense>
     </WhiteDiaryShell>
   );
 }

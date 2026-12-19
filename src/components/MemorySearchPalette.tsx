@@ -20,6 +20,7 @@ export const MemorySearchPalette: React.FC<MemorySearchPaletteProps> = ({
   const [hits, setHits] = useState<MemorySearchHit[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,6 +38,7 @@ export const MemorySearchPalette: React.FC<MemorySearchPaletteProps> = ({
     if (!query.trim()) return;
     setLoading(true);
     setSearched(true);
+    setSearchError(null);
     try {
       const res = await authFetch('/api/rag/search', {
         method: 'POST',
@@ -45,7 +47,12 @@ export const MemorySearchPalette: React.FC<MemorySearchPaletteProps> = ({
       if (res.ok) {
         const data = (await res.json()) as { hits?: MemorySearchHit[] };
         setHits(data.hits || []);
+      } else {
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setSearchError(err.error || 'Could not search your memories.');
       }
+    } catch {
+      setSearchError('Search service temporarily unavailable.');
     } finally {
       setLoading(false);
     }
@@ -53,6 +60,9 @@ export const MemorySearchPalette: React.FC<MemorySearchPaletteProps> = ({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search memories"
       className="fixed inset-0 z-50 bg-[#0A0A0A]/45 backdrop-blur-xs flex items-start justify-center pt-[12vh] p-4"
       onClick={onClose}
     >
@@ -61,28 +71,30 @@ export const MemorySearchPalette: React.FC<MemorySearchPaletteProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <form onSubmit={handleSearch} className="flex items-center gap-3 px-4 py-3.5 border-b border-[#E6E8E0]">
-          <Search className="w-4 h-4 text-[#5C6056] shrink-0" />
+          <Search className="w-4 h-4 text-[#4E5248] shrink-0" aria-hidden="true" />
           <input
             autoFocus
             type="text"
+            aria-label="Search memories query"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search notes, scribbles, voice transcripts, calls, receipts..."
-            className="flex-1 bg-transparent text-[14px] text-[#0A0A0A] placeholder:text-[#7E8377] focus:outline-none"
+            className="flex-1 bg-transparent text-[14px] text-[#0A0A0A] placeholder:text-[#6C7165] focus:outline-none"
           />
           <button
             type="submit"
             disabled={loading || !query.trim()}
             className="px-3 py-1 rounded-full lime-gradient text-[#0A0A0A] text-[12px] font-bold disabled:opacity-50 cursor-pointer"
           >
-            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Search'}
+            {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : 'Search'}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-[#5C6056] hover:text-[#0A0A0A] cursor-pointer"
+            aria-label="Close memory search"
+            className="p-1.5 rounded-full text-[#4E5248] hover:text-[#0A0A0A] cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </form>
 
@@ -98,7 +110,13 @@ export const MemorySearchPalette: React.FC<MemorySearchPaletteProps> = ({
             </div>
           )}
 
-          {searched && !loading && hits.length === 0 && (
+          {searchError && (
+            <div role="alert" className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-[12.5px] text-red-800">
+              {searchError}
+            </div>
+          )}
+
+          {searched && !loading && !searchError && hits.length === 0 && (
             <div className="p-5 text-center space-y-2">
               <p className="text-[13px] text-[#5C6056]">
                 No indexed vector matches yet for &ldquo;{query}&rdquo;.
