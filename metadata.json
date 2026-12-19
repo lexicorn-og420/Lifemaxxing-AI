@@ -1,0 +1,6 @@
+{
+  "name": "Annals — AI Year-in-Review Analyst",
+  "description": "Connect your data across money, work, public life, and private notes. AI builds a cross-source timeline, uncovers patterns and blind spots, defends or revises conclusions under challenge, and builds a realistic next-year plan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
