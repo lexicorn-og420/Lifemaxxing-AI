@@ -112,6 +112,8 @@ export interface ReviewInsight {
   challengeHistory?: ChallengeExchange[];
 }
 
+export type MilestoneOriginTag = 'From History' | 'Wants' | 'Uses Asset' | 'Acquires';
+
 export interface PlanMilestone {
   id: string;
   action: string;
@@ -119,12 +121,31 @@ export interface PlanMilestone {
   linkedInsightId: string;
   linkedInsightTitle: string;
   lane: LaneName;
+  originTag?: MilestoneOriginTag;
+  pillarNote?: string;
+}
+
+export interface HabitSystem {
+  id: string;
+  title: string;
+  cadence: string;
+  lane: LaneName;
+  trigger: string;
+  why: string;
+}
+
+export interface WeeklyRhythmSlot {
+  day: 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
+  block: string;
+  lane: LaneName;
+  intensity: number; // 1-5
 }
 
 export interface QuarterPlan {
   quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4';
   theme: string;
   focus: string;
+  goalLabel?: string;
   milestones: PlanMilestone[];
 }
 
@@ -132,6 +153,8 @@ export interface NextYearPlan {
   thesis: string;
   generatedFromRevisionCount: number;
   quarterlyMilestones: QuarterPlan[];
+  weeklyRhythm?: WeeklyRhythmSlot[];
+  habitSystems?: HabitSystem[];
 }
 
 export interface BoardWin {
@@ -220,3 +243,80 @@ export type AppScreen =
   | 'story_preview';
 
 export type WorkspaceTab = 'timeline' | 'insights' | 'plan' | 'export';
+
+export interface GoalItem {
+  id: string;
+  title: string;
+  lane: 'Money' | 'Work' | 'Public' | 'Life' | 'Self';
+  detail?: string;
+  priority?: 'high' | 'medium' | 'low';
+}
+
+export interface UserGoalProfile {
+  year: number;
+  wants: GoalItem[];
+  assets: GoalItem[];
+  acquisitions: GoalItem[];
+  constraintsText: string;
+  planningHorizon: string;
+  updatedAt?: string;
+}
+
+export interface WeeklyCheckinRecord {
+  id: number;
+  year: number;
+  weekNumber: number;
+  checkinDate: string;
+  energyScore: number;
+  focusNote: string | null;
+  winsNote: string | null;
+  blockerNote: string | null;
+  completedFocusItems: string[];
+  createdAt: string;
+}
+
+export interface MemorySearchHit {
+  id: number;
+  sourceTable: string;
+  sourceId: string;
+  sourceType: string;
+  sourceLabel: string;
+  eventDate: string;
+  lane: string;
+  privacyClassification: string;
+  content: string;
+  similarity: number;
+}
+
+export interface RagStats {
+  totalChunks: number;
+  totalEvents: number;
+  bySourceType: Record<string, number>;
+  byLane: Record<string, number>;
+  recentChunks: Array<{
+    id: number;
+    sourceType: string;
+    sourceLabel: string;
+    eventDate: string;
+    lane: string;
+    privacyClassification: string;
+    preview: string;
+    createdAt: string;
+  }>;
+}
+
+export interface DbUserProfile {
+  id: number;
+  uid: string;
+  email: string;
+  displayName: string | null;
+  photoUrl: string | null;
+  activeMode: string;
+  activeYear: number;
+  ownerLabel: string | null;
+  registrationStatus: 'pending_consent' | 'active';
+  registeredAt: string | null;
+  termsAcceptedAt: string | null;
+  privacyPolicyVersion: string | null;
+}
+

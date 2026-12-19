@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Allow: /dpdp-compliance
+Allow: /google-api-disclosure
+Allow: /data-deletion
+Allow: /security
+Allow: /sitemap
+Disallow: /api/
+Disallow: /app
+Disallow: /workspace
+
+Sitemap: /sitemap.xml

@@ -1,53 +1,85 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 @theme {
   --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* White Diary Lime-Green Editorial Palette */
+  --color-diary-white: #ffffff;
+  --color-diary-mist: #f7f8f4;
+  --color-diary-pill: #f1f3ed;
+  --color-diary-border: #e6e8e0;
+  --color-diary-ink: #0a0a0a;
+  --color-diary-muted: #5c6056;
+  --color-diary-lime: #c8f169;
+  --color-diary-lime-deep: #85c21f;
+  --color-diary-obsidian: #0b0d0b;
+
+  /* Back-compat aliases for legacy components during progressive restyle */
+  --color-paper: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-ink-muted: #5c6056;
+  --color-hairline: #e6e8e0;
+  --color-recessed: #f1f3ed;
+  --color-sage: #7fb81f;
+  --color-indigo-spark: #0a0a0a;
 }
 
 @layer base {
   html {
-    background-color: #0C0C0E;
-    color: #ECEAE4;
+    background-color: #ffffff;
+    color: #0a0a0a;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #0C0C0E;
-    color: #ECEAE4;
+    background-color: #f7f8f4;
+    color: #0a0a0a;
     overflow-x: hidden;
   }
+}
 
-  h1, h2, h3, .font-editorial {
-    font-family: var(--font-serif);
-  }
+.paper-grid {
+  background-color: #f7f8f4;
+}
+
+.lime-gradient {
+  background: linear-gradient(135deg, #a8e63a 0%, #d9f99d 100%);
+}
+
+.lime-nav-active {
+  background: linear-gradient(90deg, #e7f8bc 0%, #f5fce2 100%);
+}
+
+.wrapped-card {
+  background:
+    radial-gradient(circle at 92% 6%, rgba(200, 241, 105, 0.52) 0%, rgba(168, 230, 58, 0.14) 36%, transparent 65%),
+    radial-gradient(circle at 12% 96%, rgba(168, 230, 58, 0.16) 0%, transparent 45%),
+    #0b0d0b;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle archival scrollbar for horizontal timeline rail */
 .timeline-scroll::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
+  height: 7px;
+  width: 7px;
 }
 
 .timeline-scroll::-webkit-scrollbar-track {
-  background: #131316;
+  background: #f1f3ed;
 }
 
 .timeline-scroll::-webkit-scrollbar-thumb {
-  background: #2C2C34;
+  background: #cfd4c6;
   border-radius: 4px;
 }
 
 .timeline-scroll::-webkit-scrollbar-thumb:hover {
-  background: #E59A46;
+  background: #9ad92c;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -63,15 +95,16 @@
 
 @media print {
   body {
-    background: #FFFFFF !important;
-    color: #111111 !important;
+    background: #ffffff !important;
+    color: #0a0a0a !important;
   }
   .no-print {
     display: none !important;
   }
   .print-surface {
-    background: #FFFFFF !important;
-    color: #111111 !important;
-    border-color: #D4D4D8 !important;
+    background: #ffffff !important;
+    color: #0a0a0a !important;
+    border-color: #d4d4d8 !important;
+    box-shadow: none !important;
   }
 }

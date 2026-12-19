@@ -93,7 +93,7 @@ export default function ShareableExportView({
       setCopiedType('link');
       setTimeout(() => setCopiedType(null), 2200);
     } catch {
-      // Fallback ignored
+      // ignore
     }
   };
 
@@ -103,22 +103,20 @@ export default function ShareableExportView({
       setCopiedType('markdown');
       setTimeout(() => setCopiedType(null), 2200);
     } catch {
-      // Fallback ignored
+      // ignore
     }
   };
 
-  // TEAM MODE: BOARD-READY REPORT
   if (analysis.mode === 'team' && analysis.boardReport) {
     const br = analysis.boardReport;
     return (
       <div className="space-y-8">
-        {/* Action Bar */}
-        <div className="no-print rounded-lg border border-white/[0.1] bg-[#141418] p-5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3 text-xs text-[#A5A29B]">
-            <Lock className="h-4 w-4 text-[#4ADE80] shrink-0" />
+        <div className="no-print rounded-2xl border border-[#E5E3DC] bg-white p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-xs text-[#57554E]">
+            <Lock className="h-4 w-4 text-[#2F9E62] shrink-0" />
             <span>
-              Privacy verified: <strong className="text-[#F5F3EE]">{publicNodes.length}</strong> milestones included ·{' '}
-              <strong className="text-[#E59A46]">{privateCount}</strong> private items stripped from report.
+              Privacy verified: <strong className="text-[#111113]">{publicNodes.length}</strong> milestones included ·{' '}
+              <strong className="text-[#B45309]">{privateCount}</strong> private items stripped from report.
             </span>
           </div>
 
@@ -126,23 +124,23 @@ export default function ShareableExportView({
             <button
               type="button"
               onClick={handleCopyMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.14] px-3.5 py-2 text-xs font-medium text-[#ECEAE4] hover:border-[#E59A46]/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E3DC] px-3.5 py-2 text-xs font-medium text-[#111113] hover:border-[#111113] cursor-pointer"
             >
-              {copiedType === 'markdown' ? <Check className="h-3.5 w-3.5 text-[#4ADE80]" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedType === 'markdown' ? <Check className="h-3.5 w-3.5 text-[#2F9E62]" /> : <Copy className="h-3.5 w-3.5" />}
               {copiedType === 'markdown' ? 'Copied memo' : 'Copy Markdown'}
             </button>
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.14] px-3.5 py-2 text-xs font-medium text-[#ECEAE4] hover:border-[#E59A46]/60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E3DC] px-3.5 py-2 text-xs font-medium text-[#111113] hover:border-[#111113] cursor-pointer"
             >
-              {copiedType === 'link' ? <Check className="h-3.5 w-3.5 text-[#4ADE80]" /> : <Share2 className="h-3.5 w-3.5" />}
+              {copiedType === 'link' ? <Check className="h-3.5 w-3.5 text-[#2F9E62]" /> : <Share2 className="h-3.5 w-3.5" />}
               {copiedType === 'link' ? 'Link copied' : 'Copy share link'}
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#E59A46] px-4 py-2 text-xs font-semibold text-[#0C0C0E] hover:bg-[#EEAC5E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111113] px-4 py-2 text-xs font-semibold text-white hover:bg-[#27272A] cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" />
               Print / PDF
@@ -150,100 +148,91 @@ export default function ShareableExportView({
           </div>
         </div>
 
-        {/* Board Report Document */}
-        <article className="print-surface rounded-lg border border-white/[0.12] bg-[#131317] p-8 lg:p-10 space-y-8">
-          <header className="pb-6 border-b border-white/[0.1]">
-            <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#E59A46] mb-2">
+        <article className="print-surface rounded-2xl border border-[#E5E3DC] bg-white p-8 lg:p-10 space-y-8 shadow-xs">
+          <header className="pb-6 border-b border-[#E5E3DC]">
+            <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#5B6BE1] mb-2">
               Board-Ready Season Review · {analysis.year}
             </p>
-            <h2 className="font-serif text-3xl lg:text-4xl text-[#F5F3EE]">
+            <h2 className="text-3xl lg:text-4xl font-bold tracking-tight text-[#111113]">
               {analysis.ownerLabel}: {analysis.summary.headline}
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#C7C3BA] max-w-3xl">
+            <p className="mt-4 text-sm leading-relaxed text-[#57554E] max-w-3xl">
               {br.executiveSummary}
             </p>
           </header>
 
-          {/* Wins & Misses */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <section>
-              <h3 className="font-serif text-xl text-[#F5F3EE] mb-4">Verified Wins</h3>
+              <h3 className="text-xl font-bold text-[#111113] mb-4">Verified Wins</h3>
               <div className="space-y-3">
                 {br.wins.map((w, i) => (
-                  <div key={i} className="rounded-md border border-white/[0.08] bg-[#0E0E11] p-4">
+                  <div key={i} className="rounded-xl border border-[#E5E3DC] bg-[#FAF9F6] p-4">
                     <div className="flex items-baseline justify-between gap-2 mb-1">
-                      <p className="font-medium text-sm text-[#F5F3EE]">{w.title}</p>
-                      <span className="font-mono text-xs tabular-nums text-[#4ADE80] shrink-0">
+                      <p className="font-semibold text-sm text-[#111113]">{w.title}</p>
+                      <span className="font-mono text-xs font-semibold tabular-nums text-[#217045] shrink-0">
                         {w.metric}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-[#A5A29B]">{w.detail}</p>
+                    <p className="text-xs leading-relaxed text-[#57554E]">{w.detail}</p>
                   </div>
                 ))}
               </div>
             </section>
 
             <section>
-              <h3 className="font-serif text-xl text-[#F5F3EE] mb-4">Misses &amp; Root Causes</h3>
+              <h3 className="text-xl font-bold text-[#111113] mb-4">Misses &amp; Root Causes</h3>
               <div className="space-y-3">
                 {br.misses.map((m, i) => (
-                  <div key={i} className="rounded-md border border-white/[0.08] bg-[#0E0E11] p-4">
-                    <p className="font-medium text-sm text-[#F5F3EE] mb-1">{m.title}</p>
-                    <p className="text-xs leading-relaxed text-[#A5A29B]">{m.rootCause}</p>
+                  <div key={i} className="rounded-xl border border-[#E5E3DC] bg-[#FAF9F6] p-4">
+                    <p className="font-semibold text-sm text-[#111113] mb-1">{m.title}</p>
+                    <p className="text-xs leading-relaxed text-[#57554E]">{m.rootCause}</p>
                   </div>
                 ))}
               </div>
             </section>
           </div>
 
-          {/* Structural Risks */}
-          <section className="pt-6 border-t border-white/[0.08]">
-            <h3 className="font-serif text-xl text-[#F5F3EE] mb-4">Structural Risks</h3>
+          <section className="pt-6 border-t border-[#E5E3DC]">
+            <h3 className="text-xl font-bold text-[#111113] mb-4">Structural Risks</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {br.structuralRisks.map((r, i) => (
-                <div key={i} className="rounded-md border border-white/[0.08] bg-[#0E0E11] p-4">
+                <div key={i} className="rounded-xl border border-[#E5E3DC] bg-[#FAF9F6] p-4">
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-semibold text-[#F5F3EE]">{r.risk}</span>
+                    <span className="font-semibold text-[#111113]">{r.risk}</span>
                     <span
-                      className={`font-mono uppercase text-[11px] ${
+                      className={`font-mono uppercase text-[11px] font-semibold ${
                         r.severity === 'high'
-                          ? 'text-rose-400'
+                          ? 'text-red-700'
                           : r.severity === 'medium'
-                          ? 'text-[#E59A46]'
-                          : 'text-[#A5A29B]'
+                          ? 'text-[#B45309]'
+                          : 'text-[#57554E]'
                       }`}
                     >
                       {r.severity}
                     </span>
                   </div>
-                  <p className="text-xs text-[#A5A29B] leading-relaxed">
-                    Mitigation: {r.mitigation}
-                  </p>
+                  <p className="text-xs text-[#57554E] leading-relaxed">Mitigation: {r.mitigation}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          {/* Capital & Time Allocation */}
-          <section className="pt-6 border-t border-white/[0.08]">
-            <h3 className="font-serif text-xl text-[#F5F3EE] mb-2">
+          <section className="pt-6 border-t border-[#E5E3DC]">
+            <h3 className="text-xl font-bold text-[#111113] mb-2">
               Capital &amp; Time Allocation Assessment
             </h3>
-            <p className="text-sm leading-relaxed text-[#C7C3BA] max-w-3xl">
+            <p className="text-sm leading-relaxed text-[#57554E] max-w-3xl">
               {br.capitalAndTimeAllocation}
             </p>
           </section>
 
-          {/* Board Recommendations */}
-          <section className="pt-6 border-t border-white/[0.08]">
-            <h3 className="font-serif text-xl text-[#F5F3EE] mb-4">
-              Board Recommendations
-            </h3>
-            <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          <section className="pt-6 border-t border-[#E5E3DC]">
+            <h3 className="text-xl font-bold text-[#111113] mb-4">Board Recommendations</h3>
+            <div className="divide-y divide-[#E5E3DC] border-y border-[#E5E3DC]">
               {br.boardRecommendations.map((rec, i) => (
                 <div key={i} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
-                  <span className="text-[#F5F3EE]">{rec.action}</span>
-                  <span className="font-mono text-xs text-[#8E8B84] shrink-0">
+                  <span className="text-[#111113] font-medium">{rec.action}</span>
+                  <span className="font-mono text-xs text-[#57554E] shrink-0">
                     {rec.owner} · {rec.horizon}
                   </span>
                 </div>
@@ -251,24 +240,23 @@ export default function ShareableExportView({
             </div>
           </section>
 
-          {/* Sanitized Milestone Appendix */}
-          <section className="pt-6 border-t border-white/[0.08]">
-            <h3 className="font-serif text-xl text-[#F5F3EE] mb-3">
+          <section className="pt-6 border-t border-[#E5E3DC]">
+            <h3 className="text-xl font-bold text-[#111113] mb-3">
               Public Milestone Ledger ({publicNodes.length} items)
             </h3>
-            <div className="space-y-2">
+            <div className="space-y-1">
               {publicNodes.map((n) => (
                 <button
                   key={n.id}
                   type="button"
                   onClick={() => onJumpToNode(n.id)}
-                  className="w-full text-left flex items-baseline justify-between gap-4 py-2 border-b border-white/[0.06] hover:text-[#E59A46] transition-colors text-xs cursor-pointer"
+                  className="w-full text-left flex items-baseline justify-between gap-4 py-2 border-b border-[#E5E3DC] hover:text-[#5B6BE1] transition-colors text-xs cursor-pointer"
                 >
                   <span>
-                    <span className="font-mono tabular-nums text-[#8E8B84] mr-3">{n.date}</span>
-                    <span className="font-medium text-[#ECEAE4]">{n.title}</span>
+                    <span className="font-mono tabular-nums text-[#57554E] mr-3">{n.date}</span>
+                    <span className="font-medium text-[#111113]">{n.title}</span>
                   </span>
-                  <span className="font-mono text-[#8E8B84] shrink-0">{n.lane}</span>
+                  <span className="font-mono text-[#57554E] shrink-0">{n.lane}</span>
                 </button>
               ))}
             </div>
@@ -278,16 +266,14 @@ export default function ShareableExportView({
     );
   }
 
-  // INDIVIDUAL MODE: SHAREABLE FILM-REEL STORY
   return (
     <div className="space-y-8">
-      {/* Privacy Verification & Export Controls */}
-      <div className="rounded-lg border border-white/[0.1] bg-[#141418] p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 text-xs text-[#A5A29B]">
-          <Lock className="h-4 w-4 text-[#4ADE80] shrink-0" />
+      <div className="rounded-2xl border border-[#E5E3DC] bg-white p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 text-xs text-[#57554E]">
+          <Lock className="h-4 w-4 text-[#2F9E62] shrink-0" />
           <span>
-            Privacy verified: <strong className="text-[#F5F3EE]">{publicNodes.length}</strong> public milestones included ·{' '}
-            <strong className="text-[#E59A46]">{privateCount}</strong> private entries permanently excluded.
+            Privacy verified: <strong className="text-[#111113]">{publicNodes.length}</strong> public milestones included ·{' '}
+            <strong className="text-[#B45309]">{privateCount}</strong> private entries excluded.
           </span>
         </div>
 
@@ -295,23 +281,23 @@ export default function ShareableExportView({
           <button
             type="button"
             onClick={handleCopyMarkdown}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.14] px-3.5 py-2 text-xs font-medium text-[#ECEAE4] hover:border-[#E59A46]/60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E3DC] px-3.5 py-2 text-xs font-medium text-[#111113] hover:border-[#111113] cursor-pointer"
           >
-            {copiedType === 'markdown' ? <Check className="h-3.5 w-3.5 text-[#4ADE80]" /> : <Copy className="h-3.5 w-3.5" />}
+            {copiedType === 'markdown' ? <Check className="h-3.5 w-3.5 text-[#2F9E62]" /> : <Copy className="h-3.5 w-3.5" />}
             {copiedType === 'markdown' ? 'Copied text' : 'Copy Markdown'}
           </button>
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.14] px-3.5 py-2 text-xs font-medium text-[#ECEAE4] hover:border-[#E59A46]/60 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E3DC] px-3.5 py-2 text-xs font-medium text-[#111113] hover:border-[#111113] cursor-pointer"
           >
-            {copiedType === 'link' ? <Check className="h-3.5 w-3.5 text-[#4ADE80]" /> : <Share2 className="h-3.5 w-3.5" />}
+            {copiedType === 'link' ? <Check className="h-3.5 w-3.5 text-[#2F9E62]" /> : <Share2 className="h-3.5 w-3.5" />}
             {copiedType === 'link' ? 'Share link copied' : 'Copy share link'}
           </button>
           <button
             type="button"
             onClick={onOpenStoryPreview}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#E59A46] px-4 py-2 text-xs font-semibold text-[#0C0C0E] hover:bg-[#EEAC5E] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#111113] px-4 py-2 text-xs font-semibold text-white hover:bg-[#27272A] cursor-pointer"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Open share-link preview
@@ -319,69 +305,56 @@ export default function ShareableExportView({
         </div>
       </div>
 
-      {/* Scrollable Film-Reel Timeline Story Preview */}
-      <div className="mx-auto max-w-[780px] rounded-lg border border-white/[0.1] bg-[#111114] overflow-hidden">
-        {/* Top Sprockets */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.08] bg-[#0B0B0D]">
-          <div className="flex items-center gap-3 overflow-hidden">
-            {Array.from({ length: 18 }).map((_, idx) => (
-              <span key={idx} className="h-2 w-3.5 rounded-[2px] bg-white/[0.08] shrink-0" aria-hidden="true" />
-            ))}
-          </div>
-          <span className="font-mono text-[11px] text-[#8E8B84] shrink-0">
-            SHAREABLE REEL · {analysis.year}
+      <div className="mx-auto max-w-[780px] rounded-2xl border border-[#E5E3DC] bg-white shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-3 border-b border-[#E5E3DC] bg-[#FAF9F6]">
+          <span className="font-mono text-[11px] font-semibold text-[#57554E]">
+            SHAREABLE STORY · {analysis.year}
+          </span>
+          <span className="font-mono text-[11px] text-[#217045]">
+            {privateCount} PRIVATE REDACTED
           </span>
         </div>
 
         <div className="p-8 lg:p-10 space-y-8">
-          <header className="pb-6 border-b border-white/[0.08]">
-            <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#E59A46] mb-2">
+          <header className="pb-6 border-b border-[#E5E3DC]">
+            <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#5B6BE1] mb-2">
               {analysis.ownerLabel} · {analysis.year}
             </p>
-            <h2 className="font-serif text-3xl text-[#F5F3EE]">{analysis.summary.headline}</h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#C7C3BA]">
-              {analysis.summary.narrative}
-            </p>
+            <h2 className="text-3xl font-bold tracking-tight text-[#111113]">{analysis.summary.headline}</h2>
+            <p className="mt-4 text-sm leading-relaxed text-[#57554E]">{analysis.summary.narrative}</p>
           </header>
 
-          {/* Pattern Bands Summary */}
           <div className="space-y-2">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#8E8B84]">
-              Season Arcs
-            </p>
+            <p className="text-xs font-mono uppercase tracking-wider text-[#57554E]">Season Arcs</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {analysis.patternBands.map((band) => (
-                <div key={band.id} className="rounded border border-white/[0.08] bg-[#16161B] p-3.5">
-                  <p className="font-mono text-xs text-[#E59A46]">{band.label}</p>
-                  <p className="text-xs text-[#A5A29B] mt-1 leading-relaxed">{band.description}</p>
+                <div key={band.id} className="rounded-xl border border-[#E5E3DC] bg-[#FAF9F6] p-3.5">
+                  <p className="font-mono text-xs font-semibold text-[#5B6BE1]">{band.label}</p>
+                  <p className="text-xs text-[#57554E] mt-1 leading-relaxed">{band.description}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Redacted Public Sequence */}
           <div className="space-y-4">
-            <p className="text-xs font-mono uppercase tracking-wider text-[#8E8B84]">
+            <p className="text-xs font-mono uppercase tracking-wider text-[#57554E]">
               Public Chronology ({publicNodes.length} frames)
             </p>
             {publicNodes.map((n, idx) => {
-              const color = LANE_META[n.lane as LaneName]?.color ?? '#E59A46';
+              const color = LANE_META[n.lane as LaneName]?.color ?? '#2F9E62';
               return (
-                <div
-                  key={n.id}
-                  className="rounded-md border border-white/[0.08] bg-[#151519] p-5"
-                >
-                  <div className="flex items-center justify-between text-xs text-[#8E8B84] mb-2">
+                <div key={n.id} className="rounded-xl border border-[#E5E3DC] bg-[#FAF9F6] p-5">
+                  <div className="flex items-center justify-between text-xs text-[#57554E] mb-2">
                     <span className="font-mono tabular-nums">
                       FRAME {String(idx + 1).padStart(2, '0')} · {SHORT_MONTHS[Math.max(0, n.month - 1)]} ({n.date}) ·{' '}
                       <span style={{ color }}>{n.lane}</span>
                     </span>
                     {n.isTurningPoint && (
-                      <span className="font-mono text-[#E59A46]">Turning Point</span>
+                      <span className="font-mono font-semibold text-[#B45309]">Turning Point</span>
                     )}
                   </div>
-                  <h3 className="font-serif text-xl text-[#F5F3EE]">{n.title}</h3>
-                  <p className="mt-2 text-sm text-[#C7C3BA] leading-relaxed">{n.whatHappened}</p>
+                  <h3 className="text-lg font-bold text-[#111113]">{n.title}</h3>
+                  <p className="mt-1.5 text-sm text-[#57554E] leading-relaxed">{n.whatHappened}</p>
                 </div>
               );
             })}

@@ -1,6 +1,6 @@
 {
-  "name": "Annals — AI Year-in-Review Analyst",
-  "description": "Connect your data across money, work, public life, and private notes. AI builds a cross-source timeline, uncovers patterns and blind spots, defends or revises conclusions under challenge, and builds a realistic next-year plan.",
+  "name": "Lifemaxxing AI — Year-in-Review Analyst",
+  "description": "Multi-source personal and organizational year-in-review intelligence platform. Connect Google Workspace, Instagram, and LinkedIn, upload financial statements and archives, uncover evidence-backed patterns, and build next year's plan.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -5,7 +5,6 @@ import {
   LaneName,
   PatternBand,
   ReviewMode,
-  TimelineNode,
   YearReviewAnalysis,
 } from '../types/review';
 
@@ -20,18 +19,8 @@ interface TimelineRailProps {
 }
 
 const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -68,7 +57,6 @@ export default function TimelineRail({
     [analysis.nodes, selectedNodeId]
   );
 
-  // Auto-scroll when a node is selected from an external citation (Ask Anything / Insights)
   useEffect(() => {
     if (!selectedNode || !scrollContainerRef.current) return;
     const container = scrollContainerRef.current;
@@ -81,7 +69,7 @@ export default function TimelineRail({
     if (zoom === 'year') return 1240;
     if (zoom === 'quarter') return 2200;
     if (zoom === 'month') return 3600;
-    return 5200; // week zoom
+    return 5200;
   }, [zoom]);
 
   const laneRowHeight = 76;
@@ -90,7 +78,6 @@ export default function TimelineRail({
 
   const nodePositions = useMemo(() => {
     const map = new Map<string, { xPct: number; xPx: number; yPx: number; laneIdx: number }>();
-    // Track slight vertical jitter if two nodes share same lane & close dates
     const occupancy = new Map<string, number>();
 
     for (const node of analysis.nodes) {
@@ -108,9 +95,10 @@ export default function TimelineRail({
     return map;
   }, [analysis.nodes, lanes, railWidthPx]);
 
-  const visibleNodes = useMemo(() => {
-    return analysis.nodes.filter((n) => (laneFilter === 'All' ? true : n.lane === laneFilter));
-  }, [analysis.nodes, laneFilter]);
+  const visibleNodes = useMemo(
+    () => analysis.nodes.filter((n) => (laneFilter === 'All' ? true : n.lane === laneFilter)),
+    [analysis.nodes, laneFilter]
+  );
 
   const causalEdges = useMemo(() => {
     const edges: { from: string; to: string; highlighted: boolean }[] = [];
@@ -120,9 +108,7 @@ export default function TimelineRail({
         const key = `${node.id}->${targetId}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        const isHighlighted =
-          selectedNodeId === node.id ||
-          selectedNodeId === targetId;
+        const isHighlighted = selectedNodeId === node.id || selectedNodeId === targetId;
         if (showAllChains || isHighlighted) {
           edges.push({ from: node.id, to: targetId, highlighted: isHighlighted });
         }
@@ -136,10 +122,7 @@ export default function TimelineRail({
     if (!scrollContainerRef.current) return;
     const container = scrollContainerRef.current;
     const pct = (monthNum - 1) / 12;
-    container.scrollTo({
-      left: Math.max(0, pct * container.scrollWidth - 40),
-      behavior: 'smooth',
-    });
+    container.scrollTo({ left: Math.max(0, pct * container.scrollWidth - 40), behavior: 'smooth' });
   };
 
   const jumpToQuarter = (q: number) => {
@@ -162,11 +145,10 @@ export default function TimelineRail({
 
   return (
     <div className="space-y-4">
-      {/* Toolbar: Zoom, Lane Filter, Causal Chains Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-[#131317] px-4 py-3">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E5E3DC] bg-white px-4 py-3">
         <div className="flex flex-wrap items-center gap-3">
-          {/* Zoom Segmented Control */}
-          <div className="flex items-center gap-1 rounded-md bg-[#0C0C0E] p-1 border border-white/[0.08]">
+          <div className="flex items-center gap-1 rounded-lg bg-[#F3F1EB] p-1 border border-[#E5E3DC]">
             {(
               [
                 { id: 'year', label: 'Jan–Dec' },
@@ -179,10 +161,10 @@ export default function TimelineRail({
                 key={item.id}
                 type="button"
                 onClick={() => setZoom(item.id)}
-                className={`px-3 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   zoom === item.id
-                    ? 'bg-[#E59A46] text-[#0C0C0E]'
-                    : 'text-[#A5A29B] hover:text-[#F5F3EE]'
+                    ? 'bg-[#111113] text-white'
+                    : 'text-[#57554E] hover:text-[#111113]'
                 }`}
               >
                 {item.label}
@@ -199,8 +181,8 @@ export default function TimelineRail({
                   onClick={() => jumpToQuarter(q)}
                   className={`px-2.5 py-1 rounded text-xs font-mono cursor-pointer ${
                     activeQuarter === q
-                      ? 'bg-white/[0.12] text-[#F5F3EE]'
-                      : 'text-[#8E8B84] hover:text-[#ECEAE4]'
+                      ? 'bg-[#111113] text-white'
+                      : 'text-[#57554E] hover:bg-[#F3F1EB]'
                   }`}
                 >
                   Q{q}
@@ -218,8 +200,8 @@ export default function TimelineRail({
                   onClick={() => jumpToMonth(idx + 1)}
                   className={`px-2 py-1 rounded text-[11px] font-mono cursor-pointer ${
                     activeMonth === idx + 1
-                      ? 'bg-white/[0.14] text-[#E59A46]'
-                      : 'text-[#8E8B84] hover:text-[#ECEAE4]'
+                      ? 'bg-[#111113] text-white'
+                      : 'text-[#57554E] hover:bg-[#F3F1EB]'
                   }`}
                 >
                   {m}
@@ -229,16 +211,15 @@ export default function TimelineRail({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Lane filter */}
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 flex-wrap">
             <button
               type="button"
               onClick={() => setLaneFilter('All')}
-              className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
                 laneFilter === 'All'
-                  ? 'bg-white/[0.12] text-[#F5F3EE]'
-                  : 'text-[#8E8B84] hover:text-[#ECEAE4]'
+                  ? 'bg-[#111113] text-white'
+                  : 'text-[#57554E] hover:bg-[#F3F1EB]'
               }`}
             >
               All lanes
@@ -248,16 +229,15 @@ export default function TimelineRail({
                 key={lane}
                 type="button"
                 onClick={() => setLaneFilter(laneFilter === lane ? 'All' : lane)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
                   laneFilter === lane
-                    ? 'bg-white/[0.12] text-[#F5F3EE]'
-                    : 'text-[#8E8B84] hover:text-[#ECEAE4]'
+                    ? 'bg-[#F3F1EB] text-[#111113] border border-[#CBC7BC]'
+                    : 'text-[#57554E] hover:bg-[#F3F1EB]'
                 }`}
               >
                 <span
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: LANE_META[lane].color }}
-                  aria-hidden="true"
                 />
                 {lane}
               </button>
@@ -267,65 +247,57 @@ export default function TimelineRail({
           <button
             type="button"
             onClick={() => setShowAllChains((v) => !v)}
-            className={`px-3 py-1 rounded border text-xs transition-colors whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1 rounded-md border text-xs font-medium whitespace-nowrap cursor-pointer ${
               showAllChains
-                ? 'border-[#E59A46]/60 bg-[#E59A46]/15 text-[#E59A46]'
-                : 'border-white/[0.12] text-[#A5A29B] hover:text-[#F5F3EE]'
+                ? 'border-[#5B6BE1] bg-[#5B6BE1]/10 text-[#3F4BB5]'
+                : 'border-[#E5E3DC] text-[#57554E] hover:text-[#111113]'
             }`}
           >
-            {showAllChains ? 'Showing all causal links' : 'Show causal web'}
+            {showAllChains ? 'Showing causal web' : 'Show causal web'}
           </button>
         </div>
       </div>
 
       {/* Active Pattern Band Note */}
       {activeBand && (
-        <div className="rounded-md border border-[#E59A46]/40 bg-[#181613] px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="rounded-xl border border-[#7BA453]/40 bg-[#7BA453]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
           <div>
-            <span className="font-mono text-[#E59A46]">{activeBand.label}</span>
-            <span aria-hidden="true" className="mx-2 text-[#8E8B84]">·</span>
-            <span className="text-[#ECEAE4]">{activeBand.description}</span>
+            <span className="font-mono font-semibold text-[#3C5E20]">{activeBand.label}</span>
+            <span aria-hidden="true" className="mx-2 text-[#57554E]">·</span>
+            <span className="text-[#111113]">{activeBand.description}</span>
           </div>
           <button
             type="button"
             onClick={() => onSelectBand(null)}
-            className="text-[#A5A29B] hover:text-[#F5F3EE] cursor-pointer"
+            className="text-[#57554E] hover:text-[#111113] font-medium cursor-pointer"
           >
             Clear highlight
           </button>
         </div>
       )}
 
-      {/* THE FILM STRIP TIMELINE RAIL */}
-      <div className="rounded-lg border border-white/[0.1] bg-[#111114] overflow-hidden">
-        {/* Top Film Sprocket Edge */}
-        <div className="flex items-center justify-between px-4 py-2 border-b border-white/[0.08] bg-[#0B0B0D]">
-          <div className="flex items-center gap-3 overflow-hidden">
-            {Array.from({ length: 32 }).map((_, idx) => (
-              <span
-                key={idx}
-                className="h-2 w-3.5 rounded-[2px] bg-white/[0.08] shrink-0"
-                aria-hidden="true"
-              />
-            ))}
-          </div>
-          <span className="font-mono text-[11px] tabular-nums text-[#8E8B84] shrink-0 ml-4">
+      {/* Light Archival Timeline Card */}
+      <div className="rounded-2xl border border-[#E5E3DC] bg-white shadow-xs overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#E5E3DC] bg-[#FAF9F6]">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#57554E]">
+            {analysis.year} Year Map · Scroll horizontally to inspect
+          </span>
+          <span className="font-mono text-[11px] tabular-nums text-[#57554E]">
             {analysis.nodes.length} EVENTS · {analysis.nodes.filter((n) => n.isTurningPoint).length} TURNING POINTS
           </span>
         </div>
 
-        {/* Sticky Lane Labels + Scrollable Horizontal Canvas */}
         <div className="flex relative">
           {/* Left Fixed Lane Column */}
-          <div className="w-[104px] sm:w-[126px] shrink-0 border-r border-white/[0.08] bg-[#101013] z-10">
+          <div className="w-[108px] sm:w-[132px] shrink-0 border-r border-[#E5E3DC] bg-[#FAF9F6] z-10">
             <div
-              className="px-3 flex flex-col justify-end pb-3 border-b border-white/[0.08]"
+              className="px-3 flex flex-col justify-end pb-3 border-b border-[#E5E3DC]"
               style={{ height: `${headerBandHeight}px` }}
             >
-              <span className="font-mono text-[10px] tracking-wider uppercase text-[#8E8B84]">
-                Film Strip
+              <span className="font-mono text-[10px] tracking-wider uppercase text-[#57554E]">
+                Lanes
               </span>
-              <span className="text-xs font-medium text-[#ECEAE4]">Pattern Bands</span>
+              <span className="text-xs font-semibold text-[#111113]">Pattern Bands</span>
             </div>
             {lanes.map((lane) => {
               const meta = LANE_META[lane];
@@ -333,14 +305,13 @@ export default function TimelineRail({
                 <div
                   key={lane}
                   style={{ height: `${laneRowHeight}px` }}
-                  className="px-3 flex items-center gap-2 border-b border-white/[0.06] last:border-b-0"
+                  className="px-3 flex items-center gap-2 border-b border-[#E5E3DC] last:border-b-0"
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full shrink-0"
                     style={{ backgroundColor: meta.color }}
-                    aria-hidden="true"
                   />
-                  <span className="text-xs font-medium text-[#ECEAE4] truncate">{lane}</span>
+                  <span className="text-xs font-semibold text-[#111113] truncate">{lane}</span>
                 </div>
               );
             })}
@@ -355,32 +326,31 @@ export default function TimelineRail({
               className="relative"
               style={{ width: `${railWidthPx}px`, height: `${totalCanvasHeight}px` }}
             >
-              {/* 12 Monthly Film Frame Columns with Mood Grading */}
               <div className="absolute inset-0 grid grid-cols-12 pointer-events-none">
                 {MONTH_NAMES.map((mName, idx) => {
                   const monthNum = idx + 1;
                   const mg = monthGradeMap.get(monthNum);
                   const gradeBg =
                     mg?.grade === 'warm'
-                      ? 'bg-[#E59A46]/[0.035]'
+                      ? 'bg-[#7BA453]/[0.06]'
                       : mg?.grade === 'drain'
-                      ? 'bg-slate-400/[0.03] saturate-50'
+                      ? 'bg-[#F59E0B]/[0.05]'
                       : 'bg-transparent';
 
                   return (
                     <div
                       key={mName}
-                      className={`border-r border-white/[0.06] last:border-r-0 snap-start ${gradeBg}`}
+                      className={`border-r border-[#E5E3DC]/80 last:border-r-0 snap-start ${gradeBg}`}
                     >
                       <div className="px-2.5 pt-2">
-                        <div className="flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums text-[#8E8B84]">
+                        <div className="flex items-center justify-between gap-1 font-mono text-[10px] tabular-nums text-[#57554E]">
                           <span>{String(monthNum).padStart(2, '0')}/12</span>
-                          <span className={mg?.grade === 'warm' ? 'text-[#E59A46]' : ''}>
+                          <span className={mg?.grade === 'warm' ? 'text-[#3C5E20] font-semibold' : ''}>
                             {SHORT_MONTHS[idx].toUpperCase()}
                           </span>
                         </div>
                         {mg?.caption && (
-                          <p className="mt-0.5 font-serif italic text-[11px] text-[#A5A29B] truncate">
+                          <p className="mt-0.5 font-serif italic text-[11px] text-[#57554E] truncate">
                             {mg.caption}
                           </p>
                         )}
@@ -390,9 +360,9 @@ export default function TimelineRail({
                 })}
               </div>
 
-              {/* Pattern Bands Row (y = 44px .. 82px) */}
+              {/* Pattern Bands */}
               <div
-                className="absolute left-0 right-0 border-b border-white/[0.08]"
+                className="absolute left-0 right-0 border-b border-[#E5E3DC]"
                 style={{ top: 0, height: `${headerBandHeight}px` }}
               >
                 {analysis.patternBands.map((band, idx) => {
@@ -414,14 +384,14 @@ export default function TimelineRail({
                         top: idx % 2 === 0 ? '44px' : '64px',
                       }}
                       title={band.description}
-                      className={`absolute h-[18px] px-2 rounded-[3px] flex items-center text-[10px] font-mono truncate transition-colors cursor-pointer ${
+                      className={`absolute h-[18px] px-2 rounded flex items-center text-[10px] font-mono truncate transition-colors cursor-pointer ${
                         isHighlighted
-                          ? 'bg-[#E59A46] text-[#0C0C0E] font-semibold z-20'
+                          ? 'bg-[#111113] text-white font-semibold z-20'
                           : isWarm
-                          ? 'bg-[#E59A46]/20 border border-[#E59A46]/40 text-[#E59A46] hover:bg-[#E59A46]/30'
+                          ? 'bg-[#7BA453]/20 border border-[#7BA453]/40 text-[#2E4D14] hover:bg-[#7BA453]/30'
                           : isDrain
-                          ? 'bg-rose-500/15 border border-rose-400/35 text-rose-300 hover:bg-rose-500/25'
-                          : 'bg-white/[0.08] border border-white/[0.15] text-[#C7C3BA] hover:bg-white/[0.14]'
+                          ? 'bg-amber-100 border border-amber-300 text-amber-900 hover:bg-amber-200'
+                          : 'bg-[#F3F1EB] border border-[#E5E3DC] text-[#57554E] hover:bg-[#E5E3DC]'
                       }`}
                     >
                       {band.label}
@@ -430,30 +400,28 @@ export default function TimelineRail({
                 })}
               </div>
 
-              {/* Lane Horizontal Divider Grid */}
+              {/* Lane Row Dividers */}
               {lanes.map((lane, idx) => (
                 <div
                   key={lane}
-                  className="absolute left-0 right-0 border-b border-white/[0.06] pointer-events-none"
+                  className="absolute left-0 right-0 border-b border-[#E5E3DC]/80 pointer-events-none"
                   style={{
                     top: `${headerBandHeight + idx * laneRowHeight}px`,
                     height: `${laneRowHeight}px`,
+                    backgroundColor: `${LANE_META[lane].color}08`,
                   }}
                 />
               ))}
 
-              {/* Week ticks when zoomed to Week */}
+              {/* Week ticks */}
               {zoom === 'week' && (
                 <div
                   className="absolute left-0 right-0 pointer-events-none flex"
                   style={{ top: `${headerBandHeight}px`, bottom: 0 }}
                 >
                   {Array.from({ length: 52 }).map((_, wIdx) => (
-                    <div
-                      key={wIdx}
-                      className="flex-1 border-r border-white/[0.03] relative"
-                    >
-                      <span className="absolute top-1 left-1 font-mono text-[9px] text-[#57544F]">
+                    <div key={wIdx} className="flex-1 border-r border-[#E5E3DC]/50 relative">
+                      <span className="absolute top-1 left-1 font-mono text-[9px] text-[#57554E]">
                         W{wIdx + 1}
                       </span>
                     </div>
@@ -461,15 +429,11 @@ export default function TimelineRail({
                 </div>
               )}
 
-              {/* SVG Layer for Cross-Source Causal Connectors */}
-              <svg
-                className="absolute inset-0 pointer-events-none"
-                width={railWidthPx}
-                height={totalCanvasHeight}
-              >
+              {/* Causal SVG Edges */}
+              <svg className="absolute inset-0 pointer-events-none" width={railWidthPx} height={totalCanvasHeight}>
                 <defs>
                   <marker
-                    id="causal-arrow"
+                    id="causal-arrow-light"
                     viewBox="0 0 10 10"
                     refX="7"
                     refY="5"
@@ -477,7 +441,7 @@ export default function TimelineRail({
                     markerHeight="5"
                     orient="auto-start-reverse"
                   >
-                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#E59A46" />
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#5B6BE1" />
                   </marker>
                 </defs>
                 {causalEdges.map((edge) => {
@@ -491,10 +455,10 @@ export default function TimelineRail({
                       key={`${edge.from}-${edge.to}`}
                       d={d}
                       fill="none"
-                      stroke={edge.highlighted ? '#E59A46' : 'rgba(229, 154, 70, 0.25)'}
-                      strokeWidth={edge.highlighted ? 1.8 : 1}
+                      stroke={edge.highlighted ? '#5B6BE1' : 'rgba(91, 107, 225, 0.25)'}
+                      strokeWidth={edge.highlighted ? 2 : 1.2}
                       strokeDasharray={edge.highlighted ? undefined : '4 4'}
-                      markerEnd={edge.highlighted ? 'url(#causal-arrow)' : undefined}
+                      markerEnd={edge.highlighted ? 'url(#causal-arrow-light)' : undefined}
                     />
                   );
                 })}
@@ -504,14 +468,13 @@ export default function TimelineRail({
               {visibleNodes.map((node) => {
                 const pos = nodePositions.get(node.id);
                 if (!pos) return null;
-                const laneColor = LANE_META[node.lane]?.color ?? '#E59A46';
+                const laneColor = LANE_META[node.lane]?.color ?? '#2F9E62';
                 const isSelected = selectedNodeId === node.id;
                 const isLinkedToSelected =
                   selectedNode &&
-                  (selectedNode.ledToIds.includes(node.id) ||
-                    selectedNode.causedByIds.includes(node.id));
+                  (selectedNode.ledToIds.includes(node.id) || selectedNode.causedByIds.includes(node.id));
                 const isBandNode = activeBand?.evidenceNodeIds.includes(node.id);
-                const sizePx = 10 + Math.min(5, Math.max(1, node.impact)) * 3; // 13..25px
+                const sizePx = 11 + Math.min(5, Math.max(1, node.impact)) * 3;
 
                 return (
                   <button
@@ -526,21 +489,19 @@ export default function TimelineRail({
                     className="group absolute z-10 focus:outline-none cursor-pointer"
                     aria-label={`${node.date} ${node.lane}: ${node.title}`}
                   >
-                    {/* Turning Point outer ring */}
                     {node.isTurningPoint && (
                       <span
-                        className="absolute inset-0 -m-1.5 rounded-full border border-[#E59A46]/70"
+                        className="absolute inset-0 -m-1.5 rounded-full border-2 border-[#111113]/25"
                         aria-hidden="true"
                       />
                     )}
 
-                    {/* Node dot */}
                     <span
-                      className={`relative flex items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-125 ${
+                      className={`relative flex items-center justify-center rounded-full transition-transform duration-150 group-hover:scale-125 ring-2 ring-white shadow-sm ${
                         isSelected
-                          ? 'ring-2 ring-white shadow-lg scale-125'
+                          ? 'ring-4 ring-[#111113] scale-125'
                           : isLinkedToSelected || isBandNode
-                          ? 'ring-2 ring-[#E59A46]/80 scale-110'
+                          ? 'ring-2 ring-[#5B6BE1] scale-110'
                           : ''
                       }`}
                       style={{
@@ -550,22 +511,19 @@ export default function TimelineRail({
                         opacity: node.confidence === 'guess' ? 0.65 : 1,
                       }}
                     >
-                      {node.private && (
-                        <Lock className="h-2.5 w-2.5 text-[#0C0C0E]" strokeWidth={2.5} />
-                      )}
+                      {node.private && <Lock className="h-2.5 w-2.5 text-white" strokeWidth={2.5} />}
                     </span>
 
-                    {/* Turning point or selected label */}
                     {(node.isTurningPoint || isSelected || isLinkedToSelected) && (
                       <span
-                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-1.5 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium border ${
+                        className={`pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-1.5 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-medium border shadow-xs ${
                           isSelected
-                            ? 'bg-[#E59A46] text-[#0C0C0E] border-[#E59A46]'
-                            : 'bg-[#18181D]/95 text-[#ECEAE4] border-white/[0.14]'
+                            ? 'bg-[#111113] text-white border-[#111113]'
+                            : 'bg-white text-[#111113] border-[#E5E3DC]'
                         }`}
                       >
                         {node.isTurningPoint && (
-                          <Sparkles className="inline h-2.5 w-2.5 mr-1 text-[#E59A46]" />
+                          <Sparkles className="inline h-2.5 w-2.5 mr-1 text-[#7BA453]" />
                         )}
                         {node.title.length > 26 ? `${node.title.slice(0, 24)}…` : node.title}
                       </span>
@@ -577,20 +535,9 @@ export default function TimelineRail({
           </div>
         </div>
 
-        {/* Bottom Film Sprocket Edge */}
-        <div className="flex items-center justify-between px-4 py-2 border-t border-white/[0.08] bg-[#0B0B0D]">
-          <div className="flex items-center gap-3 overflow-hidden">
-            {Array.from({ length: 32 }).map((_, idx) => (
-              <span
-                key={idx}
-                className="h-2 w-3.5 rounded-[2px] bg-white/[0.08] shrink-0"
-                aria-hidden="true"
-              />
-            ))}
-          </div>
-          <span className="text-[11px] text-[#8E8B84] shrink-0 ml-4">
-            Click any node for receipts &amp; privacy toggle
-          </span>
+        <div className="flex items-center justify-between px-4 py-2 border-t border-[#E5E3DC] bg-[#FAF9F6] text-[11px] text-[#57554E]">
+          <span>Click any node to inspect evidence quote, causal links &amp; privacy toggle</span>
+          <span className="font-mono">{analysis.mode === 'team' ? 'TEAM SEASON CUT' : 'INDIVIDUAL REVIEW'}</span>
         </div>
       </div>
     </div>
